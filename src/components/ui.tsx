@@ -1,5 +1,5 @@
 // مكوّنات واجهة مشتركة للتطبيق (نفس روح الموقع: ألوان، زوايا، مساحات لمس كبيرة)
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator, I18nManager, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
   View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { AppError } from '@/lib/api';
-import { fmtNumber, toNewUm } from '@/lib/format';
-import type { Currency, UserStatus } from '@/lib/types';
+import { fmtClock, fmtNumber, toNewUm } from '@/lib/format';
+import type { Currency, OfferStatus, TradeStatus, UserStatus } from '@/lib/types';
 import { textDir } from '@/lib/textDir';
 import { radius, useTheme } from '@/lib/theme';
 import { LANGS, setLanguage, type Lang } from '@/i18n';
@@ -182,6 +182,38 @@ export function Badge({ tone = 'slate', children }: { tone?: Tone; children: Rea
       <Text style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{children}</Text>
     </View>
   );
+}
+
+export function TradeStatusBadge({ status }: { status: TradeStatus }) {
+  const { t } = useTranslation();
+  const tone: Record<TradeStatus, Tone> = { active: 'teal', completed: 'green', rejected: 'red', cancelled: 'slate', expired: 'amber' };
+  return <Badge tone={tone[status]}>{t(`tradeStatus.${status}`)}</Badge>;
+}
+
+export function OfferStatusBadge({ status }: { status: OfferStatus }) {
+  const { t } = useTranslation();
+  const tone: Record<OfferStatus, Tone> = { open: 'green', locked: 'amber', completed: 'blue', cancelled: 'slate' };
+  return <Badge tone={tone[status]}>{t(`offerStatus.${status}`)}</Badge>;
+}
+
+/** عدّاد تنازلي mm:ss (أحمر في آخر 5 دقائق) */
+export function Countdown({ until, onExpire, size = 14 }: { until: string; onExpire?: () => void; size?: number }) {
+  const theme = useTheme();
+  const end = new Date(until).getTime();
+  const [now, setNow] = useState(() => Date.now());
+  const expire = useRef(onExpire);
+  useEffect(() => { expire.current = onExpire; });
+  useEffect(() => {
+    let fired = false;
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= end && !fired) { fired = true; expire.current?.(); }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [end]);
+  const left = Math.max(0, (end - now) / 1000);
+  return <Num style={{ color: left < 300 ? theme.danger : theme.foreground, fontSize: size, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{fmtClock(left)}</Num>;
 }
 
 /** رقم يُكتب دائماً من اليسار (الأرقام غربية في كل اللغات، A16) */

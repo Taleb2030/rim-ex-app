@@ -41,6 +41,7 @@ function Gate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="chat/[id]" options={{ headerShown: true }} />
         <Stack.Screen name="verify" options={{ headerShown: true }} />
+        <Stack.Screen name="offer" options={{ headerShown: true, presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );
