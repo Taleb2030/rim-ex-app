@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import i18n from '@/i18n';
 import { AppError, rpc, toAppError } from '@/lib/api';
 import { supabase, userEmail } from '@/lib/supabase';
+import { disablePush } from '@/services/push';
 import type { Profile } from '@/lib/types';
 
 export type MyProfile = Profile & { notify_new_offers: boolean; must_change_password: boolean };
@@ -111,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [resolveSession]);
 
   const signOut = useCallback(async () => {
+    await disablePush(); // يحتاج الجلسة، فيسبق الخروج
     currentUserId.current = null;
     await supabase.auth.signOut();
     setState({ status: 'signedOut' });

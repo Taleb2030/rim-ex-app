@@ -1,13 +1,16 @@
 // القسم 4: ملفي + الإعدادات (02 §7)
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth, useMe } from '@/auth/AuthProvider';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { Screen } from '@/components/Screen';
-import { AppText, Avatar, Button, Card, InfoRow, LanguageButton, Notice, Num, Sheet, Stars, UserStatusBadge, VerifiedMark } from '@/components/ui';
+import { AppText, Avatar, Button, Card, ErrorBox, InfoRow, LanguageButton, Notice, Num, Sheet, Stars, UserStatusBadge, VerifiedMark } from '@/components/ui';
+import { useAction } from '@/hooks/useAsync';
+import { rpc } from '@/lib/api';
+import { enablePush, openSettingsForPush, pushState, turnOffPush, type PushState } from '@/services/push';
 import { fmtDate, fmtNumber } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -16,10 +19,26 @@ export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const me = useMe();
-  const { signOut } = useAuth();
+  const { signOut, refreshProfile } = useAuth();
+  const [push, setPush] = useState<PushState | null>(null);
+  const notif = useAction();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordDone, setPasswordDone] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
+
+  useEffect(() => { pushState().then(setPush).catch(() => setPush('unsupported')); }, []);
+
+  // مفتاح واحد لكل الإشعارات (الرسائل والصفقات والعروض الجديدة)، كما في الموقع:
+  // تشغيل = إذن + ربط الجهاز + إشعارات العروض الجديدة في الحساب. إيقاف = فصل هذا الجهاز + إيقافها.
+  const togglePush = async (on: boolean) => {
+    const r = await notif.run(async () => {
+      const state = on ? await enablePush() : (await turnOffPush(), 'default' as PushState);
+      await rpc('update_my_settings', { p_notify_new_offers: on && state === 'granted' });
+      await refreshProfile();
+      return state;
+    });
+    if (r) setPush(r);
+  };
 
   useEffect(() => {
     if (me.status !== 'rejected') return;
@@ -68,6 +87,31 @@ export default function ProfileScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <AppText variant="label" color={theme.foreground2}>{t('profile.language')}</AppText>
           <LanguageButton />
+        </View>
+        <View style={{ height: 0.5, backgroundColor: theme.border }} />
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+              <Ionicons name="notifications-outline" size={20} color={theme.link} />
+              <AppText variant="label">{t('profile.notifications')}</AppText>
+            </View>
+            <Switch
+              value={push === 'granted'}
+              onValueChange={togglePush}
+              disabled={notif.busy || push === null || push === 'unsupported' || push === 'denied'}
+              trackColor={{ true: theme.primary, false: theme.border }}
+              thumbColor="#ffffff"
+              accessibilityLabel={t('profile.notifications')}
+            />
+          </View>
+          {push === 'denied' && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <AppText variant="small" color={theme.muted} style={{ flex: 1 }}>{t('profile.notificationsDenied')}</AppText>
+              <Button variant="ghost" title={t('common.openSettings')} onPress={openSettingsForPush} style={{ minHeight: 36, paddingHorizontal: 8 }} />
+            </View>
+          )}
+          {push === 'unsupported' && <AppText variant="small" color={theme.muted}>{t('profile.notificationsUnsupported')}</AppText>}
+          <ErrorBox error={notif.error} />
         </View>
         <View style={{ height: 0.5, backgroundColor: theme.border }} />
         {passwordDone && <Notice tone="success">{t('changePassword.done')}</Notice>}

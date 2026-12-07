@@ -13,6 +13,7 @@ import { ForcedPasswordScreen } from '@/components/ChangePasswordForm';
 import { ConfigMissingScreen } from '@/components/ConfigMissingScreen';
 import { missingConfig } from '@/lib/supabase';
 import { AppDataProvider } from '@/hooks/AppData';
+import { NotificationRouter } from '@/components/NotificationRouter';
 import { useTranslation } from 'react-i18next';
 
 function Gate() {
@@ -51,7 +52,7 @@ function Gate() {
     </Stack>
   );
   // البيانات المشتركة (Realtime والشارات) للمستخدم المسجَّل فقط
-  return signedIn ? <AppDataProvider>{stack}</AppDataProvider> : stack;
+  return signedIn ? <AppDataProvider>{stack}<NotificationRouter /></AppDataProvider> : stack;
 }
 
 export default function RootLayout() {

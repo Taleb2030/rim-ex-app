@@ -10,6 +10,7 @@ import { useAuth, useMe } from '@/auth/AuthProvider';
 import i18n from '@/i18n';
 import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import { syncPush } from '@/services/push';
 
 export type Topic = 'messages' | 'trades' | 'offers' | 'profile';
 type Payload = RealtimePostgresChangesPayload<Record<string, unknown>>;
@@ -97,6 +98,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
     wasOnline.current = online;
   }, [online, loadCounts, refreshProfile, emit]);
+
+  // الإشعارات مفعّلة افتراضياً: نسأل مرة واحدة لكل جهاز، ونربط الجهاز بالحساب الحالي
+  useEffect(() => {
+    syncPush().then((firstTime) => {
+      if (firstTime) rpc('update_my_settings', { p_notify_new_offers: true }).then(refreshProfile).catch(() => undefined);
+    });
+  }, [me.id, refreshProfile]);
 
   // تغيير اللغة يُحفظ في الحساب، فتصل الإشعارات بنفس اللغة
   useEffect(() => {
