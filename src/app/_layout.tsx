@@ -1,0 +1,47 @@
+// الجذر: اللغة والاتجاه + الجلسة + توجيه المسجَّل وغير المسجَّل
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { ensureDirection } from '@/i18n'; // يهيّئ اللغات أيضاً
+import { useTheme } from '@/lib/theme';
+import { BannedScreen } from '@/components/BannedScreen';
+import { ConfigMissingScreen } from '@/components/ConfigMissingScreen';
+import { missingConfig } from '@/lib/supabase';
+
+function Gate() {
+  const { state } = useAuth();
+  const theme = useTheme();
+  if (state.status === 'loading') {
+    return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }}><ActivityIndicator color={theme.primary} /></View>;
+  }
+  // المحظور: شاشة كاملة بدل التطبيق (A13)
+  if (state.status === 'ready' && state.profile.status === 'banned') return <BannedScreen />;
+  const signedIn = state.status === 'ready';
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  const theme = useTheme();
+  useEffect(() => { ensureDirection(); }, []);
+  if (missingConfig) return <ConfigMissingScreen />;
+  return (
+    <SafeAreaProvider>
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}
