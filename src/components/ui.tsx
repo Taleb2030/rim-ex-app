@@ -184,6 +184,23 @@ export function Badge({ tone = 'slate', children }: { tone?: Tone; children: Rea
   );
 }
 
+export function UserStatusBadge({ status }: { status: UserStatus }) {
+  const { t } = useTranslation();
+  const tone: Record<UserStatus, Tone> = { unverified: 'slate', pending: 'amber', verified: 'blue', rejected: 'slate', banned: 'red' };
+  return <Badge tone={tone[status]}>{t(`userStatus.${status}`)}</Badge>;
+}
+
+/** سطر "عنوان ... قيمة" داخل بطاقة */
+export function InfoRow({ label, children, last }: { label: string; children: ReactNode; last?: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 10, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
+      <AppText variant="small" color={theme.muted}>{label}</AppText>
+      {typeof children === 'string' ? <AppText variant="label">{children}</AppText> : children}
+    </View>
+  );
+}
+
 export function TradeStatusBadge({ status }: { status: TradeStatus }) {
   const { t } = useTranslation();
   const tone: Record<TradeStatus, Tone> = { active: 'teal', completed: 'green', rejected: 'red', cancelled: 'slate', expired: 'amber' };

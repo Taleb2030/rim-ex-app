@@ -298,7 +298,7 @@ export default function ChatScreen() {
         <Ionicons name="chevron-back" size={26} color={theme.link} style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
       </Pressable>
       {other && (
-        <>
+        <Pressable onPress={() => router.push({ pathname: '/u/[id]', params: { id: other.id } })} accessibilityRole="link" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Avatar name={other.full_name} size={38} />
           <View style={{ flex: 1, gap: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -307,7 +307,7 @@ export default function ChatScreen() {
             </View>
             {typing ? <AppText variant="small" color={theme.success}>{t('chat.typing')}</AppText> : <Stars avg={other.rating_avg} count={other.rating_count} />}
           </View>
-        </>
+        </Pressable>
       )}
     </View>
   );

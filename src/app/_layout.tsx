@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { ensureDirection } from '@/i18n'; // يهيّئ اللغات أيضاً
 import { useTheme } from '@/lib/theme';
 import { BannedScreen } from '@/components/BannedScreen';
+import { ForcedPasswordScreen } from '@/components/ChangePasswordForm';
 import { ConfigMissingScreen } from '@/components/ConfigMissingScreen';
 import { missingConfig } from '@/lib/supabase';
 import { AppDataProvider } from '@/hooks/AppData';
@@ -23,6 +24,8 @@ function Gate() {
   }
   // المحظور: شاشة كاملة بدل التطبيق (A13)
   if (state.status === 'ready' && state.profile.status === 'banned') return <BannedScreen />;
+  // كلمة مرور مؤقتة من اللجنة: تغييرها أولاً (A18)
+  if (state.status === 'ready' && state.profile.must_change_password) return <ForcedPasswordScreen />;
   const signedIn = state.status === 'ready';
   const stack = (
     <Stack
@@ -43,6 +46,7 @@ function Gate() {
         <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="verify" options={{ headerShown: true }} />
         <Stack.Screen name="offer" options={{ headerShown: true, presentation: 'modal' }} />
+        <Stack.Screen name="u/[id]" options={{ headerShown: true }} />
       </Stack.Protected>
     </Stack>
   );

@@ -49,7 +49,12 @@ export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: Offe
 
         <View style={styles.row}>
           {owner && (
-            <View style={[styles.row, { flex: 1, justifyContent: 'flex-start', gap: 10 }]}>
+            <Pressable
+              onPress={() => router.push({ pathname: '/u/[id]', params: { id: owner.id } })}
+              accessibilityRole="link"
+              hitSlop={4}
+              style={[styles.row, { flex: 1, justifyContent: 'flex-start', gap: 10 }]}
+            >
               <Avatar name={owner.full_name} size={36} />
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -61,7 +66,7 @@ export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: Offe
                   <AppText variant="small" color={theme.muted}>{t('home.trades', { count: owner.completed_trades })}</AppText>
                 </View>
               </View>
-            </View>
+            </Pressable>
           )}
           <View style={{ gap: 4, alignItems: 'flex-end' }}>
             {mine && <Badge tone="blue">{t('home.myOffer')}</Badge>}
