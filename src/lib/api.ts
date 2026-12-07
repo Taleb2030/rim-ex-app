@@ -42,7 +42,7 @@ export async function signedUrls(bucket: string, paths: string[], expiresIn = 36
 }
 
 /** رفع ملف بدون استبدال (لا UPDATE ولا DELETE في التخزين) */
-export async function uploadFile(bucket: string, path: string, file: Blob, contentType: string): Promise<void> {
+export async function uploadFile(bucket: string, path: string, file: ArrayBuffer | Blob, contentType: string): Promise<void> {
   const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType, upsert: false, cacheControl: '31536000' });
   if (error && !/already exists|Duplicate/i.test(error.message)) throw toAppError(error);
 }

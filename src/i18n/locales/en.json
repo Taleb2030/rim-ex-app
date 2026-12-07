@@ -22,7 +22,8 @@
     "you": "You",
     "optional": "Optional",
     "remove": "Remove",
-    "language": "Language"
+    "language": "Language",
+    "openSettings": "Open settings"
   },
   "lang": {
     "ar": "العربية",
@@ -250,8 +251,8 @@
     "notifications": "Notifications",
     "enableNotifications": "Turn on notifications",
     "notificationsOn": "Notifications are on ✔",
-    "notificationsDenied": "Notifications are blocked in your browser settings",
-    "notificationsUnsupported": "Notifications aren't available in this browser",
+    "notificationsDenied": "Notifications are blocked in your phone settings",
+    "notificationsUnsupported": "Notifications aren't available on this device",
     "newOffers": "New offer notifications",
     "changePassword": "Change password",
     "signOut": "Sign out",
@@ -319,11 +320,12 @@
     "WEAK_PASSWORD": "The password is too weak (at least 8 characters).",
     "SAME_PASSWORD": "Choose a password different from your current one.",
     "DUPLICATE": "Already sent.",
-    "MIC_DENIED": "Can't access the microphone. Allow it in your browser settings.",
+    "MIC_DENIED": "Can't access the microphone. Allow it in your phone settings.",
     "MIC_UNAVAILABLE": "The microphone isn't available.",
-    "RECORDER_UNSUPPORTED": "Voice recording isn't supported in this browser.",
+    "RECORDER_UNSUPPORTED": "Voice recording isn't available on this device.",
     "VOICE_TOO_LARGE": "The voice message is too large.",
-    "IMAGE_TOO_LARGE": "The photo is too large (10MB max)."
+    "IMAGE_TOO_LARGE": "The photo is too large (10MB max).",
+    "CAMERA_DENIED": "Can't access the camera or photos. Allow them in your phone settings."
   },
   "viewer": {
     "zoomIn": "Zoom in",

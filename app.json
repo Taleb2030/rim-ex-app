@@ -38,7 +38,23 @@
           ]
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-image",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "حوّلي يستخدم الميكروفون لإرسال رسائل صوتية في المحادثة. Hawwili uses the microphone to send voice messages in chat."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "حوّلي يحتاج الصور لإرسالها في المحادثة ولتوثيق حسابك. Hawwili uses your photos to send them in chat and to verify your account.",
+          "cameraPermission": "حوّلي يستخدم الكاميرا لتصوير الإيصالات وجواز السفر. Hawwili uses the camera to take photos of receipts and your passport.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-asset"
     ],
     "scheme": "hawwili",
     "experiments": {

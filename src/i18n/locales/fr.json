@@ -22,7 +22,8 @@
     "you": "Vous",
     "optional": "Facultatif",
     "remove": "Retirer",
-    "language": "Langue"
+    "language": "Langue",
+    "openSettings": "Ouvrir les réglages"
   },
   "lang": {
     "ar": "العربية",
@@ -250,8 +251,8 @@
     "notifications": "Notifications",
     "enableNotifications": "Activer les notifications",
     "notificationsOn": "Notifications activées ✔",
-    "notificationsDenied": "Les notifications sont bloquées dans les réglages du navigateur",
-    "notificationsUnsupported": "Les notifications ne sont pas disponibles dans ce navigateur",
+    "notificationsDenied": "Les notifications sont bloquées dans les réglages du téléphone",
+    "notificationsUnsupported": "Les notifications ne sont pas disponibles sur cet appareil",
     "newOffers": "Notifications des nouvelles offres",
     "changePassword": "Changer le mot de passe",
     "signOut": "Se déconnecter",
@@ -319,11 +320,12 @@
     "WEAK_PASSWORD": "Mot de passe trop faible (8 caractères minimum).",
     "SAME_PASSWORD": "Choisissez un mot de passe différent de l'actuel.",
     "DUPLICATE": "Déjà envoyé.",
-    "MIC_DENIED": "Accès au micro impossible. Autorisez-le dans les réglages du navigateur.",
+    "MIC_DENIED": "Accès au micro impossible. Autorisez-le dans les réglages du téléphone.",
     "MIC_UNAVAILABLE": "Le micro n'est pas disponible.",
-    "RECORDER_UNSUPPORTED": "L'enregistrement vocal n'est pas pris en charge par ce navigateur.",
+    "RECORDER_UNSUPPORTED": "L'enregistrement vocal n'est pas disponible sur cet appareil.",
     "VOICE_TOO_LARGE": "Le message vocal est trop volumineux.",
-    "IMAGE_TOO_LARGE": "La photo est trop volumineuse (10 Mo max)."
+    "IMAGE_TOO_LARGE": "La photo est trop volumineuse (10 Mo max).",
+    "CAMERA_DENIED": "Accès à l'appareil photo ou aux photos impossible. Autorisez-le dans les réglages du téléphone."
   },
   "viewer": {
     "zoomIn": "Agrandir",

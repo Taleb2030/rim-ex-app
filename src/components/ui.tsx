@@ -196,6 +196,19 @@ export function OfferStatusBadge({ status }: { status: OfferStatus }) {
   return <Badge tone={tone[status]}>{t(`offerStatus.${status}`)}</Badge>;
 }
 
+/** اختيار النجوم 1-5 */
+export function StarInput({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 4, direction: 'ltr' }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable key={n} disabled={disabled} onPress={() => onChange(n)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${n}`}>
+          <Ionicons name={n <= value ? 'star' : 'star-outline'} size={30} color="#f59e0b" />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** عدّاد تنازلي mm:ss (أحمر في آخر 5 دقائق) */
 export function Countdown({ until, onExpire, size = 14 }: { until: string; onExpire?: () => void; size?: number }) {
   const theme = useTheme();

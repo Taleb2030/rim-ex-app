@@ -4,6 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { ensureDirection } from '@/i18n'; // يهيّئ اللغات أيضاً
 import { useTheme } from '@/lib/theme';
@@ -39,7 +40,7 @@ function Gate() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="chat/[id]" options={{ headerShown: true }} />
+        <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="verify" options={{ headerShown: true }} />
         <Stack.Screen name="offer" options={{ headerShown: true, presentation: 'modal' }} />
       </Stack.Protected>
@@ -56,9 +57,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <AuthProvider>
-        <Gate />
-      </AuthProvider>
+      <KeyboardProvider>
+        <AuthProvider>
+          <Gate />
+        </AuthProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }
