@@ -2,8 +2,9 @@
 // لا يوجد خيار حذف أو تعديل إطلاقاً.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
-  ActivityIndicator, Animated, I18nManager, PanResponder, Pressable, StyleSheet, Text, TextInput, View, type GestureResponderEvent,
+  ActivityIndicator, Animated, PanResponder, Pressable, StyleSheet, Text, TextInput, View, type GestureResponderEvent,
 } from 'react-native';
+import { isRTL } from '@/i18n';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import {
@@ -24,11 +25,11 @@ export type ChatMessage = Message & { local?: LocalState };
 
 /** اتجاه نص بعينه، وإلا اتجاه الواجهة */
 function dirOf(text: string | null | undefined): 'rtl' | 'ltr' {
-  return textDir(text ?? '') ?? (I18nManager.isRTL ? 'rtl' : 'ltr');
+  return textDir(text ?? '') ?? (isRTL() ? 'rtl' : 'ltr');
 }
 /** في React Native تنقلب left/right مع RTL، فنحسب المحاذاة الصحيحة لبداية النص */
 function alignFor(dir: 'rtl' | 'ltr') {
-  return (dir === 'rtl') === I18nManager.isRTL ? 'left' : 'right';
+  return (dir === 'rtl') === isRTL() ? 'left' : 'right';
 }
 
 /** الوقت الحالي وزمن التسجيل (دوال خارج المكوّن، تُستدعى من معالجات الأحداث فقط) */
@@ -124,7 +125,7 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
   // المعالجات تقرأ reply.current أثناء السحب فقط، لا أثناء الرسم
   // eslint-disable-next-line react-hooks/refs
   const [pan] = useState(() => {
-    const sign = I18nManager.isRTL ? -1 : 1;
+    const sign = isRTL() ? -1 : 1;
     let fired = false;
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => reply.current.canReply && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5 && g.dx * sign > 0,
@@ -333,7 +334,7 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
   const micMove = (e: GestureResponderEvent) => {
     if (!active.current) return;
     const delta = e.nativeEvent.pageX - startX.current;
-    const towardStart = I18nManager.isRTL ? delta : -delta;
+    const towardStart = isRTL() ? delta : -delta;
     cancelRef.current = towardStart > 80;
     setCancelZone(cancelRef.current);
   };
@@ -351,7 +352,7 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
     <View style={{ backgroundColor: theme.dark ? 'rgba(13,25,24,0.96)' : 'rgba(241,245,244,0.96)', paddingHorizontal: 10, paddingTop: 8, paddingBottom: Math.max(bottomInset, 10) }}>
       {notice && (
         <View style={{ marginBottom: 8, borderRadius: 16, backgroundColor: theme.dangerSoft, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Text style={{ flex: 1, color: theme.danger, fontSize: 14, writingDirection: I18nManager.isRTL ? 'rtl' : 'ltr' }}>{notice.text}</Text>
+          <Text style={{ flex: 1, color: theme.danger, fontSize: 14, writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{notice.text}</Text>
           {notice.settings && (
             <Pressable onPress={openSettings} hitSlop={8}><Text style={{ color: theme.danger, fontWeight: '700' }}>{t('common.openSettings')}</Text></Pressable>
           )}
@@ -361,7 +362,7 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
         <View style={[styles.replyBar, { backgroundColor: theme.surface, borderStartColor: theme.primary, borderColor: theme.border }]}>
           <Ionicons name="arrow-undo" size={16} color={theme.link} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: theme.link, fontWeight: '700', fontSize: 12, writingDirection: I18nManager.isRTL ? 'rtl' : 'ltr' }}>{t('chat.replyTo', { name: replyName })}</Text>
+            <Text style={{ color: theme.link, fontWeight: '700', fontSize: 12, writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t('chat.replyTo', { name: replyName })}</Text>
             <Text numberOfLines={1} style={{ color: theme.foreground2, fontSize: 12, writingDirection: dirOf(replyTo.body), textAlign: alignFor(dirOf(replyTo.body)) }}>{preview(replyTo, t)}</Text>
           </View>
           <Pressable onPress={onCancelReply} hitSlop={8} accessibilityLabel={t('common.close')} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface2 }}>
@@ -385,7 +386,7 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#dc2626' }} />
             <Num style={{ color: cancelZone ? theme.danger : theme.foreground2, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{fmtClock(elapsed)}</Num>
             <Text style={{ flex: 1, textAlign: 'center', color: cancelZone ? theme.danger : theme.muted, fontSize: 12 }}>
-              {cancelZone ? t('chat.releaseToCancel') : `${I18nManager.isRTL ? '→' : '←'} ${t('chat.slideToCancel')}`}
+              {cancelZone ? t('chat.releaseToCancel') : `${isRTL() ? '→' : '←'} ${t('chat.slideToCancel')}`}
             </Text>
           </View>
         ) : (
@@ -416,7 +417,7 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
         )}
         {hasText && !recording ? (
           <Pressable onPress={sendText} accessibilityRole="button" accessibilityLabel={t('common.send')} style={({ pressed: p }) => [styles.round, { backgroundColor: theme.primary, transform: [{ scale: p ? 0.94 : 1 }] }]}>
-            <Ionicons name="send" size={20} color="#fff" style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
+            <Ionicons name="send" size={20} color="#fff" style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
           </Pressable>
         ) : (
           <View

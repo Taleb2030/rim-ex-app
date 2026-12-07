@@ -1,6 +1,7 @@
 // شاشة المحادثة (02 §6.2): مثل واتساب، كل صفقة = محادثة (A8).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, FlatList, I18nManager, Pressable, Text, View } from 'react-native';
+import { AppState, FlatList, Pressable, Text, View } from 'react-native';
+import { isRTL } from '@/i18n';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -295,7 +296,7 @@ export default function ChatScreen() {
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 8, backgroundColor: theme.surface, borderBottomWidth: 0.5, borderBottomColor: theme.border }}>
       <Pressable onPress={goBack} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="chevron-back" size={26} color={theme.link} style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
+        <Ionicons name="chevron-back" size={26} color={theme.link} style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
       </Pressable>
       {other && (
         <Pressable onPress={() => router.push({ pathname: '/u/[id]', params: { id: other.id } })} accessibilityRole="link" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -339,7 +340,7 @@ export default function ChatScreen() {
             ListFooterComponent={
               <View style={{ alignSelf: 'center', maxWidth: 300, flexDirection: 'row', gap: 8, marginVertical: 8, borderRadius: 16, backgroundColor: theme.accentSoft, paddingHorizontal: 12, paddingVertical: 8 }}>
                 <Ionicons name="lock-closed" size={13} color={theme.accentText} style={{ marginTop: 2 }} />
-                <Text style={{ flex: 1, color: theme.accentText, fontSize: 12, lineHeight: 18, writingDirection: I18nManager.isRTL ? 'rtl' : 'ltr' }}>{t('chat.start')}</Text>
+                <Text style={{ flex: 1, color: theme.accentText, fontSize: 12, lineHeight: 18, writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t('chat.start')}</Text>
               </View>
             }
             ListHeaderComponent={error ? <ErrorBox error={error} onRetry={load} /> : undefined}

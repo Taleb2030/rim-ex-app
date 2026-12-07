@@ -1,7 +1,7 @@
 // مكوّنات واجهة مشتركة للتطبيق (نفس روح الموقع: ألوان، زوايا، مساحات لمس كبيرة)
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, I18nManager, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
+  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
   View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { fmtClock, fmtNumber, toNewUm } from '@/lib/format';
 import type { Currency, OfferStatus, TradeStatus, UserStatus } from '@/lib/types';
 import { textDir } from '@/lib/textDir';
 import { radius, useTheme } from '@/lib/theme';
-import { LANGS, setLanguage, type Lang } from '@/i18n';
+import { LANGS, isRTL, setLanguage, type Lang } from '@/i18n';
 
 // ───────────── النص ─────────────
 
@@ -30,7 +30,7 @@ export function AppText({ variant = 'body', color, style, children, numberOfLine
 }) {
   const theme = useTheme();
   return (
-    <Text numberOfLines={numberOfLines} style={[sizes[variant], { color: color ?? theme.foreground, textAlign: 'auto', writingDirection: I18nManager.isRTL ? 'rtl' : 'ltr' }, style]}>
+    <Text numberOfLines={numberOfLines} style={[sizes[variant], { color: color ?? theme.foreground, textAlign: 'auto', writingDirection: isRTL() ? 'rtl' : 'ltr' }, style]}>
       {children}
     </Text>
   );
@@ -80,9 +80,9 @@ export function Button({ title, onPress, variant = 'secondary', loading, disable
 export function Field({ label, hint, error, ltr, style, value, ...rest }: TextInputProps & { label: string; hint?: ReactNode; error?: string | null; ltr?: boolean }) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
-  const dir = ltr ? 'ltr' : textDir(typeof value === 'string' ? value : '') ?? (I18nManager.isRTL ? 'rtl' : 'ltr');
+  const dir = ltr ? 'ltr' : textDir(typeof value === 'string' ? value : '') ?? (isRTL() ? 'rtl' : 'ltr');
   // textAlign في React Native نسبي لاتجاه الواجهة عند 'left'/'right' مع isRTL، لذلك نحسبه صراحةً
-  const align = (dir === 'rtl') === I18nManager.isRTL ? 'left' : 'right';
+  const align = (dir === 'rtl') === isRTL() ? 'left' : 'right';
   return (
     <View style={{ gap: 6 }}>
       <AppText variant="label" color={theme.foreground2}>{label}</AppText>
@@ -325,7 +325,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   const { t } = useTranslation();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={{ flex: 1, direction: isRTL() ? 'rtl' : 'ltr' }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(5,15,14,0.45)' }} onPress={onClose} accessibilityLabel={t('common.close')} />
         <View style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={[styles.grabber, { backgroundColor: theme.border }]} />
@@ -367,7 +367,7 @@ export function LanguageButton() {
         <Text style={{ color: theme.foreground2, fontWeight: '600' }}>{SHORT[current]}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
+        <Pressable style={[styles.backdrop, { direction: isRTL() ? 'rtl' : 'ltr' }]} onPress={() => setOpen(false)}>
           <View style={[styles.menu, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             {LANGS.map((l) => (
               <Pressable

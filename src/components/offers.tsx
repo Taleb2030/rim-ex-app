@@ -1,6 +1,7 @@
 // بطاقة العرض + نافذة بدء الصفقة (02 §4) — نفس منطق الموقع
 import { useState } from 'react';
-import { Animated, I18nManager, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { isRTL } from '@/i18n';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -89,14 +90,14 @@ export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: Offe
           {clickable && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
               <AppText variant="small" color={theme.link} style={{ fontWeight: '700' }}>{t('home.start')}</AppText>
-              <Ionicons name="chevron-forward" size={16} color={theme.link} style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
+              <Ionicons name="chevron-forward" size={16} color={theme.link} style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
             </View>
           )}
         </View>
 
         {offer.note && (
           <View style={{ marginTop: 12, backgroundColor: theme.surface2, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8 }}>
-            <Text style={{ color: theme.foreground2, fontSize: 14, writingDirection: noteDir ?? (I18nManager.isRTL ? 'rtl' : 'ltr'), textAlign: (noteDir ?? (I18nManager.isRTL ? 'rtl' : 'ltr')) === 'rtl' === I18nManager.isRTL ? 'left' : 'right' }}>{offer.note}</Text>
+            <Text style={{ color: theme.foreground2, fontSize: 14, writingDirection: noteDir ?? (isRTL() ? 'rtl' : 'ltr'), textAlign: (noteDir ?? (isRTL() ? 'rtl' : 'ltr')) === 'rtl' === isRTL() ? 'left' : 'right' }}>{offer.note}</Text>
           </View>
         )}
       </Pressable>

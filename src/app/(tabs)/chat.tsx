@@ -1,6 +1,7 @@
 // قائمة المحادثات (02 §6.1): كل صفقة = محادثة، الأحدث أولاً
 import { useCallback, useState } from 'react';
-import { FlatList, I18nManager, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { isRTL } from '@/i18n';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/auth/AuthProvider';
@@ -76,7 +77,7 @@ export default function ChatListScreen() {
             const last = c.last_type === 'system'
               ? t(`system.${c.last_system_event}`, { owner: tr.owner_id === me.id ? t('common.you') : other?.full_name, taker: tr.taker_id === me.id ? t('common.you') : other?.full_name })
               : c.last_type ? `${c.last_sender_id === me.id ? `${t('common.you')}: ` : ''}${preview({ type: c.last_type, body: c.last_body }, t)}` : '';
-            const dir = textDir(c.last_body ?? '') ?? (I18nManager.isRTL ? 'rtl' : 'ltr');
+            const dir = textDir(c.last_body ?? '') ?? (isRTL() ? 'rtl' : 'ltr');
             return (
               <Pressable
                 onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.trade_id } })}
@@ -99,7 +100,7 @@ export default function ChatListScreen() {
                     <Num style={{ fontSize: 12, color: c.unread ? theme.success : theme.muted, fontWeight: c.unread ? '700' : '400' }}>{timeLabel(c.last_at)}</Num>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <Text numberOfLines={1} style={{ flex: 1, color: theme.muted, fontSize: 14, writingDirection: dir, textAlign: (dir === 'rtl') === I18nManager.isRTL ? 'left' : 'right' }}>{last}</Text>
+                    <Text numberOfLines={1} style={{ flex: 1, color: theme.muted, fontSize: 14, writingDirection: dir, textAlign: (dir === 'rtl') === isRTL() ? 'left' : 'right' }}>{last}</Text>
                     {c.unread > 0 && (
                       <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: theme.success, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
                         <Num style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{c.unread > 99 ? '99+' : c.unread}</Num>

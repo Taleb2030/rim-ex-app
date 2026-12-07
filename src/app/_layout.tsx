@@ -1,12 +1,12 @@
 // الجذر: اللغة والاتجاه + الجلسة + توجيه المسجَّل وغير المسجَّل
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { LocaleProvider, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
-import { ensureDirection } from '@/i18n'; // يهيّئ اللغات أيضاً
+import { ensureDirection, isRTL } from '@/i18n'; // يهيّئ اللغات أيضاً
 import { useTheme } from '@/lib/theme';
 import { BannedScreen } from '@/components/BannedScreen';
 import { ForcedPasswordScreen } from '@/components/ChangePasswordForm';
@@ -57,9 +57,14 @@ function Gate() {
 
 export default function RootLayout() {
   const theme = useTheme();
+  useTranslation(); // يعيد الرسم عند تغيير اللغة
+  const dir = isRTL() ? 'rtl' : 'ltr';
   useEffect(() => { ensureDirection(); }, []);
   if (missingConfig) return <ConfigMissingScreen />;
+  // الاتجاه على الجذر: يقلب الصفوف والهوامش (start/end) والتبويبات والترويسات فوراً، حتى داخل Expo Go
   return (
+    <LocaleProvider direction={dir}>
+    <View style={{ flex: 1, direction: dir }}>
     <SafeAreaProvider>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
       <KeyboardProvider>
@@ -68,5 +73,7 @@ export default function RootLayout() {
         </AuthProvider>
       </KeyboardProvider>
     </SafeAreaProvider>
+    </View>
+    </LocaleProvider>
   );
 }
