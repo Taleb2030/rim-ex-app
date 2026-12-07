@@ -1,12 +1,15 @@
 // مكوّنات واجهة مشتركة للتطبيق (نفس روح الموقع: ألوان، زوايا، مساحات لمس كبيرة)
 import { useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, I18nManager, Modal, Pressable, StyleSheet, Text, TextInput,
+  ActivityIndicator, I18nManager, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
   View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { AppError } from '@/lib/api';
+import { fmtNumber, toNewUm } from '@/lib/format';
+import type { Currency, UserStatus } from '@/lib/types';
 import { textDir } from '@/lib/textDir';
 import { radius, useTheme } from '@/lib/theme';
 import { LANGS, setLanguage, type Lang } from '@/i18n';
@@ -129,10 +132,155 @@ export function useErrorText() {
   };
 }
 
-export function ErrorBox({ error }: { error: unknown }) {
+export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
   const text = useErrorText();
   if (!error) return null;
-  return <Notice tone="danger">{text(error)}</Notice>;
+  return (
+    <Notice tone="danger">
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <AppText variant="small" color={theme.danger} style={{ flexShrink: 1 }}>{text(error)}</AppText>
+        {onRetry && (
+          <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={8}>
+            <AppText variant="small" color={theme.danger} style={{ fontWeight: '700' }}>{t('common.retry')}</AppText>
+          </Pressable>
+        )}
+      </View>
+    </Notice>
+  );
+}
+
+export function Loading() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 48 }}>
+      <ActivityIndicator color={theme.muted} />
+      <AppText variant="small" color={theme.muted}>{t('common.loading')}</AppText>
+    </View>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  return <AppText variant="small" color={theme.muted} style={{ textAlign: 'center', paddingVertical: 40 }}>{children}</AppText>;
+}
+
+// ───────────── الشارات والأرقام ─────────────
+
+export type Tone = 'slate' | 'teal' | 'blue' | 'amber' | 'green' | 'red';
+
+export function Badge({ tone = 'slate', children }: { tone?: Tone; children: ReactNode }) {
+  const theme = useTheme();
+  const [bg, fg] = {
+    slate: [theme.surface2, theme.foreground2], teal: [theme.primarySoft, theme.link], blue: [theme.infoSoft, theme.verified],
+    amber: [theme.warningSoft, theme.warning], green: [theme.successSoft, theme.success], red: [theme.dangerSoft, theme.danger],
+  }[tone];
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' }}>
+      <Text style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{children}</Text>
+    </View>
+  );
+}
+
+/** رقم يُكتب دائماً من اليسار (الأرقام غربية في كل اللغات، A16) */
+export function Num({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
+  return <Text style={[{ writingDirection: 'ltr' }, style]}>{children}</Text>;
+}
+
+/** مبلغ بعملته. للأوقية: سطر صغير بالأوقية الجديدة (÷10) تحته (A1) */
+export function Amount({ value, currency, size = 16, align }: { value: number | string; currency: Currency; size?: number; align?: 'start' | 'end' }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  return (
+    <View style={{ alignItems: align === 'end' ? 'flex-end' : 'flex-start' }}>
+      <Text style={{ color: theme.foreground, fontSize: size, fontWeight: '700', letterSpacing: size > 20 ? -0.4 : 0 }}>
+        <Num>{fmtNumber(value)}</Num> {t(`currency.${currency}`)}
+      </Text>
+      {currency === 'UM' && (
+        <Text style={{ color: theme.muted, fontSize: 12 }}>= <Num>{fmtNumber(toNewUm(value))}</Num> {t('currency.newUm')}</Text>
+      )}
+    </View>
+  );
+}
+
+/** علامة التوثيق ✔ */
+export function VerifiedMark({ status }: { status: UserStatus }) {
+  const theme = useTheme();
+  if (status !== 'verified') return null;
+  return <Ionicons name="checkmark-circle" size={16} color={theme.verified} accessibilityLabel="✔" />;
+}
+
+export function Stars({ avg, count }: { avg: number; count: number }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+      <Ionicons name="star" size={12} color="#f59e0b" />
+      <Text style={{ color: theme.foreground2, fontSize: 12 }}><Num>{fmtNumber(avg, 1)}</Num> <Text style={{ color: theme.muted }}>(<Num>{count}</Num>)</Text></Text>
+    </View>
+  );
+}
+
+export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+  const theme = useTheme();
+  const letter = (name.trim()[0] ?? '?').toUpperCase();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: theme.link, fontWeight: '700', fontSize: size * 0.4 }}>{letter}</Text>
+    </View>
+  );
+}
+
+export function Segmented<K extends string>({ value, onChange, options }: { value: K; onChange: (k: K) => void; options: { key: K; label: string }[] }) {
+  const theme = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.md, backgroundColor: theme.surface2 }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(o.key)}
+            style={[{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm }, on && [{ backgroundColor: theme.surface }, styles.shadow]]}
+          >
+            <Text style={{ color: on ? theme.foreground : theme.foreground2, fontSize: 13, fontWeight: '600' }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// ───────────── نافذة سفلية ─────────────
+
+/** نافذة تنزلق من الأسفل، تصعد مع لوحة المفاتيح، ويغلقها الضغط خارجها */
+export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(5,15,14,0.45)' }} onPress={onClose} accessibilityLabel={t('common.close')} />
+        <View style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <View style={[styles.grabber, { backgroundColor: theme.border }]} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <AppText variant="heading" style={{ flex: 1 }}>{title}</AppText>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.close')}>
+              <Ionicons name="close" size={24} color={theme.muted} />
+            </Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingVertical: 14 }} style={{ flexGrow: 0 }}>
+            {children}
+          </ScrollView>
+          {footer}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
 }
 
 // ───────────── زر اللغة ─────────────
@@ -186,5 +334,7 @@ const styles = StyleSheet.create({
   langButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
   backdrop: { flex: 1, backgroundColor: 'rgba(5,15,14,0.45)', justifyContent: 'center', padding: 32 },
   menu: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: 6, gap: 2 },
+  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 20, paddingTop: 8, maxHeight: '88%', width: '100%', maxWidth: 560, alignSelf: 'center' },
+  grabber: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 10 },
   menuItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14 },
 });

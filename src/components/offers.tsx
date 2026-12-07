@@ -1,0 +1,207 @@
+// بطاقة العرض + نافذة بدء الصفقة (02 §4) — نفس منطق الموقع
+import { useState } from 'react';
+import { Animated, I18nManager, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
+import { useMe } from '@/auth/AuthProvider';
+import { Amount, AppText, Avatar, Badge, Button, ErrorBox, Notice, Num, Sheet, Stars, VerifiedMark } from '@/components/ui';
+import { useAction } from '@/hooks/useAsync';
+import { rpc } from '@/lib/api';
+import { canTrade } from '@/lib/canTrade';
+import { counterAmount, fmtAgo, fmtNumber, otherCurrency, parseAmount } from '@/lib/format';
+import { useFadeUp } from '@/lib/motion';
+import { textDir } from '@/lib/textDir';
+import { radius, useTheme } from '@/lib/theme';
+import type { Offer, ProfileLite } from '@/lib/types';
+
+export type OfferWithOwner = Offer & { note: string | null; created_at: string; owner: ProfileLite | null };
+
+export const OFFER_SELECT = 'id, owner_id, have_currency, want_currency, rate, total_amount, remaining_amount, allow_partial, status, note, created_at, owner:profiles(id, username, full_name, status, rating_avg, rating_count, completed_trades)';
+
+export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: OfferWithOwner; onOpen: (o: OfferWithOwner) => void; highlight?: boolean; index?: number }) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const me = useMe();
+  const appear = useFadeUp(Math.min(index, 8) * 45);
+  const mine = offer.owner_id === me.id;
+  const locked = offer.status === 'locked';
+  const clickable = !mine && !locked && offer.status === 'open';
+  const owner = offer.owner;
+  const noteDir = offer.note ? textDir(offer.note) : undefined;
+
+  return (
+    <Animated.View style={appear}>
+      <Pressable
+        onPress={() => clickable && onOpen(offer)}
+        disabled={!clickable}
+        accessibilityRole={clickable ? 'button' : undefined}
+        style={({ pressed }) => [
+          styles.card,
+          { backgroundColor: theme.surface, borderColor: highlight ? theme.primary : theme.border, borderWidth: highlight ? 2 : StyleSheet.hairlineWidth },
+          locked && { opacity: 0.55 },
+          pressed && { transform: [{ scale: 0.99 }], borderColor: theme.primary },
+        ]}
+      >
+        {/* شريط لوني صغير على جانب البطاقة حسب العملة */}
+        <View style={[styles.stripe, { backgroundColor: offer.have_currency === 'RUB' ? theme.primary : theme.accent }]} />
+
+        <View style={styles.row}>
+          {owner && (
+            <View style={[styles.row, { flex: 1, justifyContent: 'flex-start', gap: 10 }]}>
+              <Avatar name={owner.full_name} size={36} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>{owner.full_name}</AppText>
+                  <VerifiedMark status={owner.status} />
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Stars avg={owner.rating_avg} count={owner.rating_count} />
+                  <AppText variant="small" color={theme.muted}>{t('home.trades', { count: owner.completed_trades })}</AppText>
+                </View>
+              </View>
+            </View>
+          )}
+          <View style={{ gap: 4, alignItems: 'flex-end' }}>
+            {mine && <Badge tone="blue">{t('home.myOffer')}</Badge>}
+            {locked && <Badge tone="amber">{t('home.locked')}</Badge>}
+          </View>
+        </View>
+
+        <View style={[styles.row, { alignItems: 'flex-end', marginTop: 12 }]}>
+          <Amount value={offer.remaining_amount} currency={offer.have_currency} size={24} />
+          <View style={{ backgroundColor: theme.accentSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+            <Text style={{ color: theme.accentText, fontWeight: '700', fontSize: 13 }}>{t('home.rate', { rate: fmtNumber(offer.rate, 4) })}</Text>
+          </View>
+        </View>
+
+        <View style={[styles.row, { marginTop: 12 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Badge tone={offer.allow_partial ? 'teal' : 'slate'}>{offer.allow_partial ? t('home.partial') : t('home.onePayment')}</Badge>
+            <AppText variant="small" color={theme.muted}>{fmtAgo(offer.created_at, i18n.language)}</AppText>
+          </View>
+          {clickable && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <AppText variant="small" color={theme.link} style={{ fontWeight: '700' }}>{t('home.start')}</AppText>
+              <Ionicons name="chevron-forward" size={16} color={theme.link} style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
+            </View>
+          )}
+        </View>
+
+        {offer.note && (
+          <View style={{ marginTop: 12, backgroundColor: theme.surface2, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8 }}>
+            <Text style={{ color: theme.foreground2, fontSize: 14, writingDirection: noteDir ?? (I18nManager.isRTL ? 'rtl' : 'ltr'), textAlign: (noteDir ?? (I18nManager.isRTL ? 'rtl' : 'ltr')) === 'rtl' === I18nManager.isRTL ? 'left' : 'right' }}>{offer.note}</Text>
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** نافذة سفلية لبدء الصفقة. غير الموثَّق يرى رسالة "يجب توثيق حسابك أولاً". */
+export function StartTradeSheet({ offer, onClose, onTaken }: { offer: OfferWithOwner | null; onClose: () => void; onTaken?: () => void }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const me = useMe();
+  const [input, setInput] = useState('');
+  const { busy, error, run, setError } = useAction();
+
+  // تهيئة الحقل كلما فُتحت النافذة على عرض جديد
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  if (offer && offer.id !== shownFor) {
+    setShownFor(offer.id);
+    setInput(offer.allow_partial ? '' : String(offer.remaining_amount));
+    setError(null);
+  }
+  if (!offer && shownFor !== null) setShownFor(null);
+
+  if (!offer) return null;
+
+  if (!canTrade(me)) {
+    return (
+      <Sheet open onClose={onClose} title={t('startTrade.verifyFirst')}>
+        <AppText color={theme.foreground2}>{t('startTrade.verifyFirstText')}</AppText>
+        {me.status === 'pending'
+          ? <Notice tone="warning">{t('statusBar.pending')}</Notice>
+          : <Button variant="primary" icon="shield-checkmark-outline" title={t('startTrade.verifyNow')} onPress={() => { onClose(); router.push('/verify'); }} />}
+      </Sheet>
+    );
+  }
+
+  const remaining = Number(offer.remaining_amount);
+  const amount = offer.allow_partial ? parseAmount(input) : remaining;
+  const valid = Number.isFinite(amount) && amount > 0 && amount <= remaining;
+  const other = otherCurrency(offer.have_currency);
+  const send = valid ? counterAmount(offer.have_currency, amount, Number(offer.rate)) : 0;
+  const tooMuch = offer.allow_partial && Number.isFinite(amount) && amount > remaining;
+
+  const start = async () => {
+    const tradeId = await run(() => rpc<string>('start_trade', { p_offer_id: offer.id, p_amount: amount }));
+    if (tradeId) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      onClose();
+      router.push({ pathname: '/chat/[id]', params: { id: tradeId } }); // تُفتح المحادثة مباشرة
+    } else {
+      onTaken?.();
+    }
+  };
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={t('startTrade.title', { name: offer.owner?.full_name ?? '' })}
+      footer={<Button variant="primary" title={t('startTrade.submit')} loading={busy} disabled={!valid} onPress={start} />}
+    >
+      <View style={{ gap: 6 }}>
+        <AppText variant="label" color={theme.foreground2}>{t('startTrade.amount', { currency: t(`currency.${offer.have_currency}`) })}</AppText>
+        {offer.allow_partial ? (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TextInput
+              value={input}
+              onChangeText={setInput}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={theme.muted}
+              autoFocus
+              style={[styles.amountInput, { color: theme.foreground, backgroundColor: theme.surface, borderColor: tooMuch ? theme.danger : theme.primary }]}
+            />
+            <Button title={t('startTrade.all')} onPress={() => setInput(String(remaining))} />
+          </View>
+        ) : (
+          <View style={{ backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12 }}>
+            <Num style={{ color: theme.foreground, fontSize: 18, fontWeight: '700' }}>{fmtNumber(remaining)}</Num>
+          </View>
+        )}
+        <AppText variant="small" color={tooMuch ? theme.danger : theme.muted}>
+          {offer.allow_partial ? t('startTrade.max', { max: fmtNumber(remaining) }) : t('startTrade.fixed')}
+        </AppText>
+      </View>
+
+      {valid && (
+        <View style={{ backgroundColor: theme.primarySoft, borderRadius: radius.md, padding: 14, gap: 10 }}>
+          <View style={styles.row}>
+            <AppText variant="small" color={theme.foreground2}>{t('startTrade.receive')}</AppText>
+            <Amount value={amount} currency={offer.have_currency} align="end" />
+          </View>
+          <View style={styles.row}>
+            <AppText variant="small" color={theme.foreground2}>{t('startTrade.send')}</AppText>
+            <Amount value={send} currency={other} align="end" />
+          </View>
+          <AppText variant="small" color={theme.muted}>{t('home.rate', { rate: fmtNumber(offer.rate, 4) })}</AppText>
+        </View>
+      )}
+
+      <Notice tone="warning">{t('startTrade.notice')}</Notice>
+      <ErrorBox error={error} />
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: radius.lg, padding: 16, overflow: 'hidden', shadowColor: '#0f2421', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  stripe: { position: 'absolute', top: 16, bottom: 16, start: 0, width: 4, borderTopEndRadius: 4, borderBottomEndRadius: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  amountInput: { flex: 1, minHeight: 50, borderWidth: 2, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 20, fontWeight: '700', textAlign: 'left', writingDirection: 'ltr' },
+});

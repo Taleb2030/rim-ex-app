@@ -41,6 +41,7 @@ export const shortId = (id: string | null | undefined) => (id ? id.slice(0, 8) :
 /** "منذ 5 دقائق" بلغة المستخدم */
 export function fmtAgo(iso: string, lang: string): string {
   const diff = (new Date(iso).getTime() - Date.now()) / 1000;
+  if (typeof Intl.RelativeTimeFormat !== 'function') return fmtDateTime(iso, lang); // محرك قديم بلا دعم
   const rtf = new Intl.RelativeTimeFormat(localeFor(lang), { numeric: 'auto' });
   const abs = Math.abs(diff);
   if (abs < 60) return rtf.format(Math.round(diff), 'second');

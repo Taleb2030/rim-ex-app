@@ -10,26 +10,42 @@ import { useTheme } from '@/lib/theme';
 import { BannedScreen } from '@/components/BannedScreen';
 import { ConfigMissingScreen } from '@/components/ConfigMissingScreen';
 import { missingConfig } from '@/lib/supabase';
+import { AppDataProvider } from '@/hooks/AppData';
+import { useTranslation } from 'react-i18next';
 
 function Gate() {
   const { state } = useAuth();
   const theme = useTheme();
+  const { t } = useTranslation();
   if (state.status === 'loading') {
     return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }}><ActivityIndicator color={theme.primary} /></View>;
   }
   // المحظور: شاشة كاملة بدل التطبيق (A13)
   if (state.status === 'ready' && state.profile.status === 'banned') return <BannedScreen />;
   const signedIn = state.status === 'ready';
-  return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
+  const stack = (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: theme.background },
+        headerStyle: { backgroundColor: theme.surface },
+        headerTintColor: theme.link,
+        headerTitleStyle: { color: theme.foreground },
+        headerBackTitle: t('common.back'),
+      }}
+    >
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="chat/[id]" options={{ headerShown: true }} />
+        <Stack.Screen name="verify" options={{ headerShown: true }} />
       </Stack.Protected>
     </Stack>
   );
+  // البيانات المشتركة (Realtime والشارات) للمستخدم المسجَّل فقط
+  return signedIn ? <AppDataProvider>{stack}</AppDataProvider> : stack;
 }
 
 export default function RootLayout() {

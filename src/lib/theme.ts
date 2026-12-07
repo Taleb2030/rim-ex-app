@@ -10,6 +10,7 @@ const light = {
   danger: '#bf2630', dangerSoft: '#fceaea', verified: '#02679f', infoSoft: '#e4f1f9',
   chatBg: '#ece7df', chatMine: '#d8f3e6', chatTheirs: '#ffffff', chatMeta: '#4a5d5a',
   heroFrom: '#bfe3db', heroTo: '#ecdcb3', heroFg: '#0f2421', heroFg2: '#2e4844',
+  heroTile: 'rgba(255,255,255,0.45)', heroTileActive: 'rgba(255,255,255,0.85)', heroRing: 'rgba(15,118,110,0.14)', heroRingActive: '#0f766e',
 };
 type Palette = typeof light;
 const dark: Palette = {
@@ -21,6 +22,7 @@ const dark: Palette = {
   danger: '#f87171', dangerSoft: '#351719', verified: '#38bdf8', infoSoft: '#0d2533',
   chatBg: '#0f1e1d', chatMine: '#155049', chatTheirs: '#1b302d', chatMeta: '#bccfcb',
   heroFrom: '#0c524c', heroTo: '#072e2b', heroFg: '#ffffff', heroFg2: 'rgba(255,255,255,0.9)',
+  heroTile: 'rgba(255,255,255,0.08)', heroTileActive: 'rgba(255,255,255,0.15)', heroRing: 'rgba(255,255,255,0.15)', heroRingActive: 'rgba(255,255,255,0.7)',
 };
 
 export type Theme = Palette & { dark: boolean };
