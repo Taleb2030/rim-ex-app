@@ -7,6 +7,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { AppError } from '@/lib/api';
 import { fmtClock, fmtNumber, toNewUm } from '@/lib/format';
 import type { Currency, OfferStatus, TradeStatus, UserStatus } from '@/lib/types';
@@ -61,10 +62,17 @@ export function Button({ title, onPress, variant = 'secondary', loading, disable
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: palette.bg, borderColor: palette.border, opacity: off ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed && !off ? 0.98 : 1 }] },
-        variant === 'primary' && styles.shadow,
+        variant === 'primary' && [styles.shadow, { shadowColor: theme.primary, shadowOpacity: off ? 0 : 0.3, shadowRadius: 12 }],
         style,
       ]}
     >
+      {variant === 'primary' && (
+        <LinearGradient
+          colors={theme.dark ? ['#087a50', '#054d33'] : ['#0a8558', '#05603e']}
+          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]}
+        />
+      )}
       {loading ? <ActivityIndicator color={palette.fg} /> : icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
       <Text style={[styles.buttonText, { color: palette.fg }]}>{title}</Text>
     </Pressable>
@@ -77,27 +85,50 @@ export function Button({ title, onPress, variant = 'secondary', loading, disable
  * حقل نص: اتجاه الكتابة حسب أول حرف (العربية من اليمين، الفرنسية والإنجليزية من اليسار).
  * الحقل الفارغ يتبع اتجاه التطبيق. ltr لاسم المستخدم وكلمة المرور والأرقام.
  */
-export function Field({ label, hint, error, ltr, style, value, ...rest }: TextInputProps & { label: string; hint?: ReactNode; error?: string | null; ltr?: boolean }) {
+export function Field({ label, hint, error, invalid, ltr, style, value, icon, secureTextEntry, ...rest }: TextInputProps & {
+  label: string; hint?: ReactNode; error?: string | null; invalid?: boolean; ltr?: boolean; icon?: keyof typeof Ionicons.glyphMap;
+}) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const dir = ltr ? 'ltr' : textDir(typeof value === 'string' ? value : '') ?? (isRTL() ? 'rtl' : 'ltr');
   // textAlign في React Native نسبي لاتجاه الواجهة عند 'left'/'right' مع isRTL، لذلك نحسبه صراحةً
   const align = (dir === 'rtl') === isRTL() ? 'left' : 'right';
+  const bad = !!error || !!invalid;
+  const tint = bad ? theme.danger : focused ? theme.primary : theme.muted;
   return (
     <View style={{ gap: 6 }}>
-      <AppText variant="label" color={theme.foreground2}>{label}</AppText>
-      <TextInput
-        value={value}
-        placeholderTextColor={theme.muted}
-        onFocus={(e) => { setFocused(true); rest.onFocus?.(e); }}
-        onBlur={(e) => { setFocused(false); rest.onBlur?.(e); }}
+      <AppText variant="label" color={focused ? theme.primary : theme.foreground2}>{label}</AppText>
+      <View
         style={[
-          styles.input,
-          { backgroundColor: theme.surface, color: theme.foreground, borderColor: error ? theme.danger : focused ? theme.primary : theme.border, borderWidth: focused ? 2 : 1, textAlign: align, writingDirection: dir },
-          style,
+          styles.inputBox,
+          { backgroundColor: focused ? theme.surface : theme.surface2, borderColor: bad ? theme.danger : focused ? theme.primary : theme.border, borderWidth: focused || bad ? 2 : 1 },
+          focused && { shadowColor: theme.primary, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
         ]}
-        {...rest}
-      />
+      >
+        {icon && <Ionicons name={icon} size={20} color={tint} style={{ marginStart: 12 }} />}
+        <TextInput
+          value={value}
+          placeholderTextColor={theme.muted}
+          secureTextEntry={secureTextEntry && !reveal}
+          onFocus={(e) => { setFocused(true); rest.onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); rest.onBlur?.(e); }}
+          style={[styles.input, { flex: 1, color: theme.foreground, textAlign: align, writingDirection: dir }, style]}
+          {...rest}
+        />
+        {secureTextEntry && (
+          <Pressable
+            onPress={() => setReveal((v) => !v)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t(reveal ? 'common.hidePassword' : 'common.showPassword')}
+            style={{ paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' }}
+          >
+            <Ionicons name={reveal ? 'eye-off-outline' : 'eye-outline'} size={20} color={tint} />
+          </Pressable>
+        )}
+      </View>
       {error ? <AppText variant="small" color={theme.danger}>{error}</AppText> : hint ? <AppText variant="small" color={theme.muted}>{hint}</AppText> : null}
     </View>
   );
@@ -390,7 +421,8 @@ export function LanguageButton() {
 const styles = StyleSheet.create({
   button: { minHeight: 48, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   buttonText: { fontSize: 15, fontWeight: '700' },
-  input: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  inputBox: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.md },
+  input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16 },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: 18 },
   shadow: { shadowColor: '#0f2421', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   langButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },

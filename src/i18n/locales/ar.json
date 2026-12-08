@@ -23,7 +23,9 @@
     "optional": "اختياري",
     "remove": "إزالة",
     "language": "اللغة",
-    "openSettings": "فتح الإعدادات"
+    "openSettings": "فتح الإعدادات",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور"
   },
   "lang": {
     "ar": "العربية",
@@ -333,5 +335,11 @@
     "rotate": "تدوير",
     "reset": "إعادة",
     "photo": "صورة {{n}}"
+  },
+  "auth": {
+    "welcome": "أهلاً بعودتك",
+    "trustVerified": "أعضاء موثّقون",
+    "trustChat": "محادثة آمنة",
+    "trustRates": "أسعار عادلة"
   }
 }

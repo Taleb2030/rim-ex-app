@@ -23,7 +23,9 @@
     "optional": "Optional",
     "remove": "Remove",
     "language": "Language",
-    "openSettings": "Open settings"
+    "openSettings": "Open settings",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "lang": {
     "ar": "العربية",
@@ -333,5 +335,11 @@
     "rotate": "Rotate",
     "reset": "Reset",
     "photo": "Photo {{n}}"
+  },
+  "auth": {
+    "welcome": "Welcome back",
+    "trustVerified": "Verified members",
+    "trustChat": "Secure chat",
+    "trustRates": "Fair rates"
   }
 }

@@ -46,3 +46,37 @@ export function useCountUp(target: number | null, duration = 700): number | null
   }, [target, duration, reduced]);
   return target == null || reduced ? target : shown;
 }
+
+/** اهتزاز أفقي قصير (خطأ في الإدخال). يرجع النمط ودالة التشغيل */
+export function useShake() {
+  const reduced = useReducedMotion();
+  const [x] = useState(() => new Animated.Value(0));
+  const [style] = useState(() => ({ transform: [{ translateX: x }] }));
+  const shake = () => {
+    if (reduced) return;
+    x.setValue(0);
+    Animated.sequence(
+      [10, -10, 7, -7, 3, 0].map((v) => Animated.timing(x, { toValue: v, duration: 55, easing: Easing.linear, useNativeDriver: true })),
+    ).start();
+  };
+  return [style, shake] as const;
+}
+
+/** قيمة تتأرجح 0↔1 بلا توقف (للزخارف الهادئة في الخلفية). تبقى 0 عند تقليل الحركة */
+export function useLoop(duration: number, delay = 0) {
+  const reduced = useReducedMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduced) return;
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(v, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [v, duration, delay, reduced]);
+  return v;
+}

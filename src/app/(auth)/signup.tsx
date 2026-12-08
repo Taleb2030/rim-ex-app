@@ -53,16 +53,16 @@ export default function SignupScreen() {
   return (
     <AuthShell>
       <AppText variant="heading">{t('signup.title')}</AppText>
-      <Field label={t('signup.fullName')} hint={<AppText variant="small" color={theme.warning}>{t('signup.fullNameHint')}</AppText>} value={fullName} onChangeText={setFullName} autoComplete="name" textContentType="name" maxLength={100} />
+      <Field icon="id-card-outline" label={t('signup.fullName')} hint={<AppText variant="small" color={theme.warning}>{t('signup.fullNameHint')}</AppText>} value={fullName} onChangeText={setFullName} autoComplete="name" textContentType="name" maxLength={100} />
       <Field
-        label={t('signup.username')} value={username} onChangeText={(v) => setUsername(v.toLowerCase().trim())} ltr autoCapitalize="none" autoCorrect={false} maxLength={20}
+        icon="at-outline" label={t('signup.username')} value={username} onChangeText={(v) => setUsername(v.toLowerCase().trim())} ltr autoCapitalize="none" autoCorrect={false} maxLength={20}
         error={usernameError}
         hint={available ? <AppText variant="small" color={theme.success}>{t('signup.usernameAvailable')}</AppText> : t('signup.usernameHint')}
       />
-      <Field label={t('signup.password')} value={password} onChangeText={setPassword} ltr secureTextEntry textContentType="newPassword" error={password && password.length < 8 ? t('signup.tooShort') : null} />
-      <Field label={t('signup.confirm')} value={confirm} onChangeText={setConfirm} ltr secureTextEntry textContentType="newPassword" error={confirm && confirm !== password ? t('signup.mismatch') : null} />
+      <Field icon="lock-closed-outline" label={t('signup.password')} value={password} onChangeText={setPassword} ltr secureTextEntry textContentType="newPassword" error={password && password.length < 8 ? t('signup.tooShort') : null} />
+      <Field icon="shield-checkmark-outline" label={t('signup.confirm')} value={confirm} onChangeText={setConfirm} ltr secureTextEntry textContentType="newPassword" error={confirm && confirm !== password ? t('signup.mismatch') : null} />
       <ErrorBox error={error} />
-      <Button variant="primary" title={t('signup.submit')} onPress={submit} loading={busy} disabled={!canSubmit} />
+      <Button variant="primary" icon="person-add-outline" title={t('signup.submit')} onPress={submit} loading={busy} disabled={!canSubmit} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
         <AppText variant="small" color={theme.foreground2}>{t('signup.haveAccount')}</AppText>
         <Link href="/login"><AppText variant="small" color={theme.link} style={{ fontWeight: '700' }}>{t('signup.login')}</AppText></Link>
