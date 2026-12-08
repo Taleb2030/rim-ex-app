@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { OFFER_SELECT, OfferCard, StartTradeSheet, type OfferWithOwner } from '@/components/offers';
 import { Screen } from '@/components/Screen';
-import { AppText, ErrorBox, LanguageButton, Loading, Num, Segmented } from '@/components/ui';
+import { AppText, ErrorBox, LanguageButton, Loading, Num, Segmented, ThemeButton } from '@/components/ui';
 import { FadeIn } from '@/components/FadeIn';
 import { useMe } from '@/auth/AuthProvider';
 import { useDebouncedRealtime } from '@/hooks/AppData';
@@ -122,7 +122,7 @@ export default function HomeScreen() {
       scroll={false}
       left={<Image source={require('../../../assets/brand.png')} style={{ width: 42, height: 42, borderRadius: 13 }} accessibilityIgnoresInvertColors />}
       title={<Greeting />}
-      right={<LanguageButton />}
+      right={<View style={{ flexDirection: 'row', gap: 8 }}><ThemeButton /><LanguageButton /></View>}
     >
       <Animated.FlatList
         ref={list}

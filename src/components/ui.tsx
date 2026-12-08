@@ -1,7 +1,7 @@
 // مكوّنات واجهة مشتركة للتطبيق (نفس روح الموقع: ألوان، زوايا، مساحات لمس كبيرة)
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
+  ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
   View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,8 @@ import type { Currency, OfferStatus, TradeStatus, UserStatus } from '@/lib/types
 import { textDir } from '@/lib/textDir';
 import { radius, useTheme } from '@/lib/theme';
 import { LANGS, isRTL, setLanguage, type Lang } from '@/i18n';
+import { setThemePref } from '@/lib/appearance';
+import * as Haptics from 'expo-haptics';
 
 // ───────────── النص ─────────────
 
@@ -381,6 +383,33 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
 const SHORT: Record<Lang, string> = { ar: 'ع', en: 'EN', fr: 'FR' };
 
 /** زر صغير (🌐 + اللغة) يفتح قائمة. تغيير الاتجاه يعيد تشغيل التطبيق */
+/** زر الشمس/القمر: يبدّل بين الفاتح والداكن، والأيقونة تدور عند التبديل */
+export function ThemeButton() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const [spin] = useState(() => new Animated.Value(0));
+  const toggle = () => {
+    Haptics.selectionAsync().catch(() => undefined);
+    spin.setValue(0);
+    Animated.timing(spin, { toValue: 1, duration: 420, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
+    setThemePref(theme.dark ? 'light' : 'dark');
+  };
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] });
+  return (
+    <Pressable
+      onPress={toggle}
+      accessibilityRole="button"
+      accessibilityLabel={t('common.toggleTheme')}
+      hitSlop={4}
+      style={({ pressed }) => [styles.themeButton, { backgroundColor: theme.surface2, borderColor: theme.border, opacity: pressed ? 0.8 : 1 }]}
+    >
+      <Animated.View style={{ transform: [{ rotate }] }}>
+        <Ionicons name={theme.dark ? 'sunny-outline' : 'moon-outline'} size={19} color={theme.dark ? '#f2c14e' : theme.foreground2} />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function LanguageButton() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -425,6 +454,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16 },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: 18 },
   shadow: { shadowColor: '#0f2421', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  themeButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   langButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
   backdrop: { flex: 1, backgroundColor: 'rgba(5,15,14,0.45)', justifyContent: 'center', padding: 32 },
   menu: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: 6, gap: 2 },

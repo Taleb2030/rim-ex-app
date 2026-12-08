@@ -8,6 +8,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { ensureDirection, isRTL } from '@/i18n'; // يهيّئ اللغات أيضاً
 import { useTheme } from '@/lib/theme';
+import { applyThemePref } from '@/lib/appearance';
 import { BannedScreen } from '@/components/BannedScreen';
 import { ForcedPasswordScreen } from '@/components/ChangePasswordForm';
 import { ConfigMissingScreen } from '@/components/ConfigMissingScreen';
@@ -16,6 +17,8 @@ import { AppDataProvider } from '@/hooks/AppData';
 import { NotificationRouter } from '@/components/NotificationRouter';
 import { Intro } from '@/components/Intro';
 import { useTranslation } from 'react-i18next';
+
+applyThemePref(); // الوضع الفاتح/الداكن المحفوظ قبل أول رسم
 
 function Gate() {
   const { state } = useAuth();

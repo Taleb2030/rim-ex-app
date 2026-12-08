@@ -7,17 +7,19 @@ import { useTranslation } from 'react-i18next';
 import { useAuth, useMe } from '@/auth/AuthProvider';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { Screen } from '@/components/Screen';
-import { AppText, Avatar, Button, Card, ErrorBox, InfoRow, LanguageButton, Notice, Num, Sheet, Stars, UserStatusBadge, VerifiedMark } from '@/components/ui';
+import { AppText, Avatar, Button, Card, ErrorBox, InfoRow, LanguageButton, Notice, Num, Segmented, Sheet, Stars, UserStatusBadge, VerifiedMark } from '@/components/ui';
 import { useAction } from '@/hooks/useAsync';
 import { rpc } from '@/lib/api';
 import { enablePush, openSettingsForPush, pushState, turnOffPush, type PushState } from '@/services/push';
 import { fmtDate, fmtNumber } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { getThemePref, setThemePref, type ThemePref } from '@/lib/appearance';
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const [themePref, setThemePrefState] = useState<ThemePref>(getThemePref);
   const me = useMe();
   const { signOut, refreshProfile } = useAuth();
   const [push, setPush] = useState<PushState | null>(null);
@@ -87,6 +89,15 @@ export default function ProfileScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <AppText variant="label" color={theme.foreground2}>{t('profile.language')}</AppText>
           <LanguageButton />
+        </View>
+        <View style={{ height: 0.5, backgroundColor: theme.border }} />
+        <View style={{ gap: 8 }}>
+          <AppText variant="label" color={theme.foreground2}>{t('profile.appearance')}</AppText>
+          <Segmented<ThemePref>
+            value={themePref}
+            onChange={(p) => { setThemePrefState(p); setThemePref(p); }}
+            options={[{ key: 'auto', label: t('profile.themeAuto') }, { key: 'light', label: t('profile.themeLight') }, { key: 'dark', label: t('profile.themeDark') }]}
+          />
         </View>
         <View style={{ height: 0.5, backgroundColor: theme.border }} />
         <View style={{ gap: 6 }}>

@@ -25,7 +25,8 @@
     "language": "Language",
     "openSettings": "Open settings",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "toggleTheme": "Switch light/dark mode"
   },
   "lang": {
     "ar": "العربية",
@@ -264,7 +265,11 @@
     "changePassword": "Change password",
     "signOut": "Sign out",
     "openOffers": "Open offers",
-    "noOpenOffers": "No open offers."
+    "noOpenOffers": "No open offers.",
+    "appearance": "Appearance",
+    "themeAuto": "Automatic",
+    "themeLight": "Light",
+    "themeDark": "Dark"
   },
   "verify": {
     "title": "Verify your account",

@@ -25,7 +25,8 @@
     "language": "Langue",
     "openSettings": "Ouvrir les réglages",
     "showPassword": "Afficher le mot de passe",
-    "hidePassword": "Masquer le mot de passe"
+    "hidePassword": "Masquer le mot de passe",
+    "toggleTheme": "Basculer clair/sombre"
   },
   "lang": {
     "ar": "العربية",
@@ -264,7 +265,11 @@
     "changePassword": "Changer le mot de passe",
     "signOut": "Se déconnecter",
     "openOffers": "Offres ouvertes",
-    "noOpenOffers": "Aucune offre ouverte."
+    "noOpenOffers": "Aucune offre ouverte.",
+    "appearance": "Apparence",
+    "themeAuto": "Auto",
+    "themeLight": "Clair",
+    "themeDark": "Sombre"
   },
   "verify": {
     "title": "Vérifier votre compte",

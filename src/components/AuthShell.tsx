@@ -1,7 +1,7 @@
 // إطار شاشات الدخول والتسجيل: خلفية زمردية حية (توهجات ذهبية تنجرف ورموز ₽ / UM تطفو)،
 // الشعار المتحرك داخل قرص مضيء بهالة نابضة، ثم بطاقة النموذج تصعد وحقولها تظهر بالتتابع.
 // كل الحركة تتوقف عند "تقليل الحركة" في إعدادات الجهاز.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Keyboard, LayoutAnimation, Platform, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, LanguageButton } from '@/components/ui';
+import { AppText, LanguageButton, ThemeButton } from '@/components/ui';
 import { Stagger } from '@/components/FadeIn';
 import { AnimatedLogo, introDelay } from '@/components/Intro';
 import { useReducedMotion } from '@/lib/motion';
@@ -61,14 +61,28 @@ function useRise(delay: number, distance = 36) {
 
 const DISC = 132;
 
-/** هل لوحة المفاتيح ظاهرة؟ مع انتقال ناعم للتخطيط عند التغيّر */
+/**
+ * هل لوحة المفاتيح ظاهرة؟ ننتقل بنعومة فقط عند تغيّر فعلي بين مفتوحة/مغلقة.
+ * الانتقال بين الحقول (خاصة كلمة المرور واقتراحات iOS) يطلق أحداث إخفاء/إظهار وتغيّر ارتفاع،
+ * فنؤخر الإغلاق قليلاً ونتجاهل الأحداث المكررة حتى لا تقفز الشاشة أثناء الكتابة.
+ */
 function useKeyboardOpen() {
   const [open, setOpen] = useState(false);
+  const current = useRef(false);
   useEffect(() => {
-    const ease = () => LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => { ease(); setOpen(true); });
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => { ease(); setOpen(false); });
-    return () => { show.remove(); hide.remove(); };
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+    const set = (next: boolean) => {
+      if (current.current === next) return;
+      current.current = next;
+      LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+      setOpen(next);
+    };
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => { clearTimeout(hideTimer); set(true); });
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => set(false), 250);
+    });
+    return () => { clearTimeout(hideTimer); show.remove(); hide.remove(); };
   }, []);
   return open;
 }
@@ -106,7 +120,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-            <View style={styles.top}><LanguageButton /></View>
+            <View style={styles.top}><ThemeButton /><LanguageButton /></View>
 
             <Animated.View style={[styles.brand, hero]}>
               <View style={[styles.discWrap, { width: disc, height: disc, marginBottom: compact ? 4 : 10 }]}>
@@ -145,7 +159,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1, padding: 20, gap: 22, justifyContent: 'center', maxWidth: 480, width: '100%', alignSelf: 'center' },
-  top: { flexDirection: 'row', justifyContent: 'flex-end' },
+  top: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   brand: { alignItems: 'center', gap: 4 },
   discWrap: { alignItems: 'center', justifyContent: 'center' },
   disc: {

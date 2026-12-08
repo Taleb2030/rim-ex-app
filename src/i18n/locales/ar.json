@@ -25,7 +25,8 @@
     "language": "اللغة",
     "openSettings": "فتح الإعدادات",
     "showPassword": "إظهار كلمة المرور",
-    "hidePassword": "إخفاء كلمة المرور"
+    "hidePassword": "إخفاء كلمة المرور",
+    "toggleTheme": "تبديل الوضع الفاتح/الداكن"
   },
   "lang": {
     "ar": "العربية",
@@ -264,7 +265,11 @@
     "changePassword": "تغيير كلمة المرور",
     "signOut": "تسجيل الخروج",
     "openOffers": "عروضه المفتوحة",
-    "noOpenOffers": "لا توجد عروض مفتوحة."
+    "noOpenOffers": "لا توجد عروض مفتوحة.",
+    "appearance": "المظهر",
+    "themeAuto": "تلقائي",
+    "themeLight": "فاتح",
+    "themeDark": "داكن"
   },
   "verify": {
     "title": "توثيق الحساب",
