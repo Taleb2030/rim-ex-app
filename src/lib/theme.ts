@@ -1,27 +1,27 @@
-// نفس ألوان الموقع (فُحص تباينها حسب WCAG في الوضعين)
+// ألوان ريم-أكس: أخضر الشعار الزمردي + ذهبي العملة (فُحص تباينها حسب WCAG في الوضعين)
 import { useColorScheme } from 'react-native';
 
 const light = {
-  background: '#f1f5f4', surface: '#ffffff', surface2: '#e7efed',
-  foreground: '#0f2421', foreground2: '#3b4f4c', muted: '#566865', border: '#d8e4e1',
-  primary: '#0f766e', primaryHover: '#0b5f58', primaryForeground: '#ffffff', primarySoft: '#e3f3f0', link: '#0f766e',
+  background: '#f1f6f3', surface: '#ffffff', surface2: '#e6f0ea',
+  foreground: '#0e231b', foreground2: '#3a5046', muted: '#54695f', border: '#d6e5dc',
+  primary: '#07784f', primaryHover: '#06603f', primaryForeground: '#ffffff', primarySoft: '#e2f5ec', link: '#07784f',
   accent: '#a87412', accentSoft: '#fbf1dc', accentText: '#7f560a',
   success: '#137337', successSoft: '#e6f5ea', warning: '#9a5806', warningSoft: '#fcf0dc',
   danger: '#bf2630', dangerSoft: '#fceaea', verified: '#02679f', infoSoft: '#e4f1f9',
-  chatBg: '#ece7df', chatMine: '#d8f3e6', chatTheirs: '#ffffff', chatMeta: '#4a5d5a',
-  heroFrom: '#bfe3db', heroTo: '#ecdcb3', heroFg: '#0f2421', heroFg2: '#2e4844',
-  heroTile: 'rgba(255,255,255,0.45)', heroTileActive: 'rgba(255,255,255,0.85)', heroRing: 'rgba(15,118,110,0.14)', heroRingActive: '#0f766e',
+  chatBg: '#ebe8df', chatMine: '#d6f4e3', chatTheirs: '#ffffff', chatMeta: '#4a5d54',
+  heroFrom: '#bde8d2', heroTo: '#f6e2a6', heroFg: '#0e231b', heroFg2: '#2c4a3d',
+  heroTile: 'rgba(255,255,255,0.45)', heroTileActive: 'rgba(255,255,255,0.85)', heroRing: 'rgba(7,120,79,0.14)', heroRingActive: '#07784f',
 };
 type Palette = typeof light;
 const dark: Palette = {
-  background: '#0d1918', surface: '#142422', surface2: '#1b302d',
-  foreground: '#e6f0ee', foreground2: '#c3d3d0', muted: '#9db1ae', border: '#284541',
-  primary: '#0f7068', primaryHover: '#0c5e57', primaryForeground: '#ffffff', primarySoft: '#12302c', link: '#5fdac9',
-  accent: '#e3b453', accentSoft: '#2e2512', accentText: '#e3b453',
+  background: '#0b1712', surface: '#12221b', surface2: '#192e24',
+  foreground: '#e5f1eb', foreground2: '#c1d4ca', muted: '#9bb2a6', border: '#26453a',
+  primary: '#08744d', primaryHover: '#065f3f', primaryForeground: '#ffffff', primarySoft: '#10301f', link: '#4fd9a0',
+  accent: '#f2c14e', accentSoft: '#2e2512', accentText: '#f2c14e',
   success: '#4ade80', successSoft: '#0f2a1b', warning: '#fbbf24', warningSoft: '#2d2410',
   danger: '#f87171', dangerSoft: '#351719', verified: '#38bdf8', infoSoft: '#0d2533',
-  chatBg: '#0f1e1d', chatMine: '#155049', chatTheirs: '#1b302d', chatMeta: '#bccfcb',
-  heroFrom: '#0c524c', heroTo: '#072e2b', heroFg: '#ffffff', heroFg2: 'rgba(255,255,255,0.9)',
+  chatBg: '#0d1c16', chatMine: '#13503a', chatTheirs: '#192e24', chatMeta: '#bccfc5',
+  heroFrom: '#0a5238', heroTo: '#052e20', heroFg: '#ffffff', heroFg2: 'rgba(255,255,255,0.9)',
   heroTile: 'rgba(255,255,255,0.08)', heroTileActive: 'rgba(255,255,255,0.15)', heroRing: 'rgba(255,255,255,0.15)', heroRingActive: 'rgba(255,255,255,0.7)',
 };
 

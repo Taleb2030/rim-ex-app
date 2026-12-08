@@ -150,7 +150,7 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
   const cornerStyle = first ? (mine ? { borderTopEndRadius: 6 } : { borderTopStartRadius: 6 }) : null;
 
   return (
-    <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', borderRadius: 12, backgroundColor: highlight ? 'rgba(15,118,110,0.15)' : 'transparent' }}>
+    <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', borderRadius: 12, backgroundColor: highlight ? 'rgba(7,120,79,0.15)' : 'transparent' }}>
       <Animated.View {...pan.panHandlers} style={{ maxWidth: '82%', transform: [{ translateX: dx }] }}>
         <Pressable
           onLongPress={canReply ? () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined); onReply(m); } : undefined}
@@ -450,5 +450,5 @@ const styles = StyleSheet.create({
   attachBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
   field: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, borderWidth: StyleSheet.hairlineWidth },
   iconBtn: { width: 40, height: 40, margin: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#0f766e', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#07784f', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
 });

@@ -49,7 +49,7 @@ let introFinished = false;
 /** تأخير حركة شعار الدخول حتى تنتهي المقدمة (وإلا تجري مخفية تحتها) */
 export const introDelay = () => (introFinished ? 150 : 1900);
 
-const SPLASH_SIZE = 200; // = imageWidth لـ expo-splash-screen في app.json
+const SPLASH_SIZE = 220; // = imageWidth لـ expo-splash-screen في app.json
 
 /** مقدمة فتح التطبيق فوق كل شيء، ثم تتلاشى وتستدعي onDone */
 export function Intro({ onDone }: { onDone: () => void }) {
@@ -87,7 +87,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     <Animated.View
       pointerEvents="none"
       onLayout={() => { SplashScreen.hideAsync().catch(() => undefined); }}
-      style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: theme.dark ? '#0d1918' : '#FFFFFF', opacity: out }]}
+      style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: theme.dark ? '#0b1712' : '#FFFFFF', opacity: out }]}
     >
       <Animated.View style={{ transform: [{ scale: scaleOut }] }}>
         <LogoLayers size={SPLASH_SIZE} spin={spin} pop={pop} />
@@ -95,7 +95,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
       <Animated.View
         style={[styles.nameWrap, { opacity: name, transform: [{ translateY: name.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}
       >
-        <Text style={[styles.name, { color: theme.dark ? '#E9F5F1' : '#00A06F' }]}>{t('app.name')}</Text>
+        <Text style={[styles.name, { color: theme.dark ? theme.foreground : theme.primary }]}>{t('app.name')}</Text>
       </Animated.View>
     </Animated.View>
   );
