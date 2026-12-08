@@ -75,7 +75,7 @@ function TradeHero() {
   useDebouncedRealtime(['offers'], reload);
   const offersShown = useCountUp(openCount ?? 0);
   const tradesShown = useCountUp(activeTrades);
-  const colors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#076f49', '#04452f'] as const);
+  const colors = theme.hero;
   const verified = canTrade(me);
 
   return (
@@ -198,7 +198,7 @@ function Progress({ value, color }: { value: number; color: string }) {
 function CurrencyChip({ currency }: { currency: Currency }) {
   const rub = currency === 'RUB';
   return (
-    <View style={[styles.chip, { backgroundColor: rub ? '#07784f' : '#f2b526' }]}>
+    <View style={[styles.chip, { backgroundColor: rub ? '#087a55' : '#f2b526' }]}>
       <Text style={{ color: rub ? '#ffffff' : '#0a5c3e', fontWeight: '800', fontSize: rub ? 20 : 14 }}>{rub ? '₽' : 'UM'}</Text>
     </View>
   );

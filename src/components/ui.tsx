@@ -70,7 +70,7 @@ export function Button({ title, onPress, variant = 'secondary', loading, disable
     >
       {variant === 'primary' && (
         <LinearGradient
-          colors={theme.dark ? ['#087a50', '#054d33'] : ['#0a8558', '#05603e']}
+          colors={theme.button}
           start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]}
         />
@@ -319,7 +319,7 @@ export function Stars({ avg, count }: { avg: number; count: number }) {
 
 // تدرجات الصور الرمزية (يُختار واحد ثابت حسب الاسم). كل منها يحقق تبايناً كافياً مع الحرف الأبيض
 const AVATAR_GRADIENTS = [
-  ['#0a8558', '#05603e'], ['#2563eb', '#1e40af'], ['#7c3aed', '#5b21b6'],
+  ['#087a55', '#055a3d'], ['#2563eb', '#1e40af'], ['#7c3aed', '#5b21b6'],
   ['#db2777', '#9d174d'], ['#c2410c', '#7c2d12'], ['#0e7490', '#164e63'],
 ] as const;
 

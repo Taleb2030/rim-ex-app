@@ -62,7 +62,7 @@ function Tab({ label, icons, badge, focused, onPress, onLongPress }: {
     Animated.spring(v, { toValue: focused ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 9 }).start();
   }, [focused, reduced, v]);
 
-  const gradient = theme.dark ? (['#087a50', '#054d33'] as const) : (['#0a8558', '#05603e'] as const);
+  const gradient = theme.button;
   return (
     <Pressable
       onPress={onPress}

@@ -20,7 +20,7 @@ export function ProfileHeader({ profile, variant = 'other' }: { profile: P; vari
   const trades = useCountUp(profile.completed_trades);
   const rated = profile.rating_count > 0;
   const rating = useCountUp(rated ? Number(profile.rating_avg) : null);
-  const colors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#076f49', '#04452f'] as const);
+  const colors = theme.hero;
   const letter = (profile.full_name.trim()[0] ?? '?').toUpperCase();
   const verified = profile.status === 'verified';
 

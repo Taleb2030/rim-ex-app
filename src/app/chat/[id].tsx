@@ -321,7 +321,7 @@ export default function ChatScreen() {
     return rel ? t(`chat.${rel}`) : fmtDate(iso, i18n.language);
   };
 
-  const headerColors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#087a50', '#05553a'] as const);
+  const headerColors = theme.hero;
   const header = (
     <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
       <LinearGradient colors={headerColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }]} />

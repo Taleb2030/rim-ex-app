@@ -87,7 +87,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     <Animated.View
       pointerEvents="none"
       onLayout={() => { SplashScreen.hideAsync().catch(() => undefined); }}
-      style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: theme.dark ? '#0b1712' : '#FFFFFF', opacity: out }]}
+      style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: theme.splash, opacity: out }]}
     >
       <Animated.View style={{ transform: [{ scale: scaleOut }] }}>
         <LogoLayers size={SPLASH_SIZE} spin={spin} pop={pop} />

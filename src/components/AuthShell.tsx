@@ -71,7 +71,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const hero = useRise(base, 20);
   const card = useRise(base + 220);
   const trust = useRise(base + 650, 16);
-  const bg = theme.dark ? (['#0a5238', '#062a1d', '#0b1712'] as const) : (['#0a8558', '#076f49', '#05462f'] as const);
+  const bg = theme.auth;
 
   return (
     <View style={{ flex: 1, backgroundColor: bg[2] }}>

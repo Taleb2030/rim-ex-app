@@ -84,7 +84,7 @@ export function VoicePlayer({ src, duration, mine }: { src?: string; duration: n
         accessibilityRole="button"
         style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? '#ffffff' : theme.primary, opacity: src ? 1 : 0.4 }}
       >
-        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color={mine ? '#07784f' : '#fff'} style={status.playing ? undefined : { marginLeft: 2 }} />
+        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color={mine ? '#087a55' : '#fff'} style={status.playing ? undefined : { marginLeft: 2 }} />
       </Pressable>
       <View style={{ flex: 1, gap: 4 }}>
         <Pressable
@@ -470,5 +470,5 @@ const styles = StyleSheet.create({
   attachBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
   field: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, borderWidth: 1 },
   iconBtn: { width: 40, height: 40, margin: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#07784f', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#087a55', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
 });

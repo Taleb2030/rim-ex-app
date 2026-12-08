@@ -250,7 +250,7 @@ function Hero() {
     anim.start();
     return () => anim.stop();
   }, [pulse, reduced]);
-  const colors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#076f49', '#04452f'] as const);
+  const colors = theme.hero;
   const benefits = [
     { icon: 'pricetags-outline' as const, text: t('verify.benefitOffers') },
     { icon: 'swap-horizontal' as const, text: t('verify.benefitTrades') },

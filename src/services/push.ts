@@ -43,7 +43,7 @@ async function ensureChannel() {
     // eslint-disable-next-line import/namespace -- مُصدَّر عبر export * ولا يتتبعه eslint
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 200, 120, 200],
-    lightColor: '#07784f',
+    lightColor: '#087a55',
   });
 }
 

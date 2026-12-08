@@ -218,7 +218,7 @@ function CurrencyTile({ currency, on, label, onPress }: { currency: Currency; on
         { backgroundColor: on ? theme.primarySoft : theme.surface, borderColor: on ? theme.primary : theme.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}
     >
-      <View style={[styles.tileChip, { backgroundColor: rub ? '#07784f' : '#f2b526' }]}>
+      <View style={[styles.tileChip, { backgroundColor: rub ? '#087a55' : '#f2b526' }]}>
         <Text style={{ color: rub ? '#ffffff' : '#0a5c3e', fontWeight: '800', fontSize: rub ? 26 : 18 }}>{rub ? '₽' : 'UM'}</Text>
       </View>
       <AppText variant="label" style={{ textAlign: 'center' }}>{label}</AppText>
@@ -230,7 +230,7 @@ function CurrencyTile({ currency, on, label, onPress }: { currency: Currency; on
 function MiniChip({ currency }: { currency: Currency }) {
   const rub = currency === 'RUB';
   return (
-    <View style={[styles.miniChip, { backgroundColor: rub ? '#07784f' : '#f2b526' }]}>
+    <View style={[styles.miniChip, { backgroundColor: rub ? '#087a55' : '#f2b526' }]}>
       <Text style={{ color: rub ? '#ffffff' : '#0a5c3e', fontWeight: '800', fontSize: rub ? 20 : 14 }}>{rub ? '₽' : 'UM'}</Text>
     </View>
   );
@@ -241,7 +241,7 @@ function Preview({ have, amount, rate }: { have: Currency; amount: number; rate:
   const { t } = useTranslation();
   const theme = useTheme();
   const other = otherCurrency(have);
-  const colors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#076f49', '#04452f'] as const);
+  const colors = theme.hero;
   return (
     <View style={styles.previewShadow}>
       <View style={styles.preview}>

@@ -180,7 +180,7 @@ function Hero({ tab, onChoose, stats }: { tab: Currency; onChoose: (c: Currency)
     Haptics.selectionAsync().catch(() => undefined);
     onChoose(tab === 'RUB' ? 'UM' : 'RUB');
   };
-  const colors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#076f49', '#04452f'] as const);
+  const colors = theme.hero;
 
   return (
     <View style={styles.heroShadow}>

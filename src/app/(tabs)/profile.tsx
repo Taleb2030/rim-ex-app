@@ -201,8 +201,8 @@ function SettingRow({ icon, colors, label, hint, labelColor, children, below, on
 
 /** اختيار المظهر: ثلاث معاينات صغيرة لشاشة الهاتف (تلقائي نصف فاتح ونصف داكن) */
 const MINI = {
-  light: { bg: '#f1f6f3', bar: '#07784f', card: '#ffffff', line: '#d6e5dc' },
-  dark: { bg: '#0b1712', bar: '#0a5238', card: '#12221b', line: '#26453a' },
+  light: { bg: '#f5f8f6', bar: '#087a55', card: '#ffffff', line: '#dce5e0' },
+  dark: { bg: '#0c1210', bar: '#0b5c40', card: '#141c19', line: '#26342e' },
 };
 function ThemePicker({ value, onChange }: { value: ThemePref; onChange: (p: ThemePref) => void }) {
   const { t } = useTranslation();
