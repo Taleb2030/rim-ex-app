@@ -219,7 +219,12 @@
     "sending": "Sending",
     "failed": "Not sent",
     "retry": "Retry",
-    "start": "Agree on the payment method here, then send a screenshot of your transfer."
+    "start": "Agree on the payment method here, then send a screenshot of your transfer.",
+    "quick1": "Hello",
+    "quick2": "I'm ready, what's your payment method?",
+    "quick3": "Please send your account details",
+    "tradingWith": "You are trading with {{name}}",
+    "latest": "Latest messages"
   },
   "tradeCard": {
     "rate": "Rate {{rate}}",

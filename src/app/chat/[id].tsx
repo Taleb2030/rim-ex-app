@@ -1,6 +1,7 @@
 // شاشة المحادثة (02 §6.2): مثل واتساب، كل صفقة = محادثة (A8).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { isRTL } from '@/i18n';
@@ -22,14 +23,19 @@ import { must, rpc, signedUrls, toAppError, uploadFile, type AppError } from '@/
 import { fmtDate, fmtTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import { useLoop } from '@/lib/motion';
+import { useLoop, useReducedMotion } from '@/lib/motion';
 import type { Currency, Message, ProfileLite, Trade } from '@/lib/types';
 import { readFile, type LocalFile } from '@/services/media';
 
-/** لون النقطة بجانب رسائل النظام */
-const SYSTEM_DOT: Record<string, 'success' | 'danger' | 'warning'> = {
-  trade_completed: 'success', owner_confirmed: 'success', taker_confirmed: 'success',
-  trade_rejected: 'danger', trade_cancelled: 'danger', trade_expired: 'warning',
+/** أيقونة ولون رسائل النظام */
+const SYSTEM_LOOK: Record<string, { icon: keyof typeof Ionicons.glyphMap; tone: 'success' | 'danger' | 'warning' | 'link' }> = {
+  trade_started: { icon: 'swap-horizontal', tone: 'link' },
+  owner_confirmed: { icon: 'checkmark-circle', tone: 'success' },
+  taker_confirmed: { icon: 'checkmark-circle', tone: 'success' },
+  trade_completed: { icon: 'trophy', tone: 'success' },
+  trade_rejected: { icon: 'close-circle', tone: 'danger' },
+  trade_cancelled: { icon: 'close-circle', tone: 'danger' },
+  trade_expired: { icon: 'time', tone: 'warning' },
 };
 
 const MSG_COLUMNS = 'id, trade_id, sender_id, type, body, media_path, duration_sec, reply_to_id, system_event, read_at, created_at';
@@ -70,6 +76,10 @@ export default function ChatScreen() {
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
+  // بعيد عن آخر الرسائل؟ + عدد ما وصل في الأثناء (لزر "أحدث الرسائل")
+  const [away, setAway] = useState(false);
+  const [unseen, setUnseen] = useState(0);
+  const awayRef = useRef(false);
 
   const outboxRef = useRef(outbox);
   useEffect(() => { outboxRef.current = outbox; });
@@ -154,6 +164,7 @@ export default function ChatScreen() {
       if (row.media_path && !outboxRef.current[row.id]) fetchUrls([row.media_path]);
       if (row.sender_id && row.sender_id !== me.id) {
         setTyping(false);
+        if (awayRef.current) setUnseen((n) => n + 1);
         markRead();
       }
     } else if (p.eventType === 'UPDATE') {
@@ -281,6 +292,20 @@ export default function ChatScreen() {
     setTimeout(() => setHighlight(null), 1500);
   };
 
+  const onScroll = (y: number) => {
+    const far = y > 350;
+    if (far === awayRef.current) return;
+    awayRef.current = far;
+    setAway(far);
+    if (!far) setUnseen(0);
+  };
+  const toLatest = () => {
+    Haptics.selectionAsync().catch(() => undefined);
+    list.current?.scrollToOffset({ offset: 0, animated: true });
+  };
+  // لم يكتب أحد شيئاً بعد (رسائل النظام فقط) والصفقة جارية: نقترح بدايات سريعة
+  const showQuick = trade?.status === 'active' && !all.some((m) => m.type !== 'system');
+
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/chat'));
 
   const isOwner = trade?.owner_id === me.id;
@@ -298,8 +323,8 @@ export default function ChatScreen() {
 
   const headerColors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#087a50', '#05553a'] as const);
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingTop: insets.top + 6, paddingBottom: 10 }}>
-      <LinearGradient colors={headerColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+    <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
+      <LinearGradient colors={headerColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }]} />
       <Pressable onPress={goBack} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.back')} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.15)' : 'transparent' })}>
         <Ionicons name="chevron-back" size={26} color="#ffffff" style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
       </Pressable>
@@ -322,6 +347,9 @@ export default function ChatScreen() {
               </View>
             )}
           </View>
+          <View style={styles.infoBtn}>
+            <Ionicons name="person-circle-outline" size={22} color="#ffffff" />
+          </View>
         </Pressable>
       )}
     </View>
@@ -342,6 +370,8 @@ export default function ChatScreen() {
       ) : (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: theme.chatBg }}>
           <TradeCard trade={trade} have={have} meId={me.id} otherName={otherName} onChanged={loadTrade} />
+          <View style={{ flex: 1 }}>
+          <Wallpaper />
           <FlatList
             ref={list}
             inverted
@@ -350,30 +380,34 @@ export default function ChatScreen() {
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 8 }}
+            onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)}
+            scrollEventThrottle={64}
             onScrollToIndexFailed={({ index }) => setTimeout(() => list.current?.scrollToIndex({ index, viewPosition: 0.5 }), 300)}
             // في القائمة المقلوبة "الذيل" يظهر في الأعلى: رسالة الأمان في بداية المحادثة
-            ListFooterComponent={
-              <View style={{ alignSelf: 'center', maxWidth: 300, flexDirection: 'row', gap: 8, marginVertical: 8, borderRadius: 16, backgroundColor: theme.accentSoft, paddingHorizontal: 12, paddingVertical: 8 }}>
-                <Ionicons name="lock-closed" size={13} color={theme.accentText} style={{ marginTop: 2 }} />
-                <Text style={{ flex: 1, color: theme.accentText, fontSize: 12, lineHeight: 18, writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t('chat.start')}</Text>
-              </View>
+            ListFooterComponent={other ? <StartCard other={other} /> : undefined}
+            ListHeaderComponent={
+              <>
+                {error ? <ErrorBox error={error} onRetry={load} /> : null}
+                {typing ? <TypingBubble /> : null}
+              </>
             }
-            ListHeaderComponent={error ? <ErrorBox error={error} onRetry={load} /> : undefined}
             renderItem={({ item }) => {
               if (item.kind === 'day') {
                 return (
-                  <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-                    <Text style={{ backgroundColor: theme.surface, color: theme.foreground2, fontSize: 12, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' }}>{dayLabel(item.iso)}</Text>
+                  <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+                    <View style={[styles.dayPill, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                      <Text style={{ color: theme.foreground2, fontSize: 12, fontWeight: '700' }}>{dayLabel(item.iso)}</Text>
+                    </View>
                   </View>
                 );
               }
               const { m, first } = item;
               if (m.type === 'system') {
-                const tone = SYSTEM_DOT[m.system_event ?? ''];
+                const look = SYSTEM_LOOK[m.system_event ?? ''] ?? { icon: 'information-circle', tone: 'link' };
                 return (
                   <View style={{ alignItems: 'center', paddingVertical: 4, marginTop: 6 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, maxWidth: '92%' }}>
-                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: tone ? theme[tone] : theme.primary }} />
+                    <View style={[styles.systemPill, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                      <Ionicons name={look.icon} size={15} color={theme[look.tone]} />
                       <Text style={{ color: theme.foreground2, fontSize: 12, fontWeight: '600', flexShrink: 1 }}>{systemText(m)}</Text>
                       <Num style={{ color: theme.muted, fontSize: 11 }}>{fmtTime(m.created_at, i18n.language)}</Num>
                     </View>
@@ -399,6 +433,22 @@ export default function ChatScreen() {
               );
             }}
           />
+          <LatestButton visible={away} count={unseen} onPress={toLatest} label={t('chat.latest')} />
+          </View>
+          {showQuick && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingHorizontal: 10, paddingBottom: 8 }}>
+              {(['quick1', 'quick2', 'quick3'] as const).map((k) => (
+                <Pressable
+                  key={k}
+                  onPress={() => { Haptics.selectionAsync().catch(() => undefined); sendText(t(`chat.${k}`)); }}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.quick, { backgroundColor: pressed ? theme.primarySoft : theme.surface, borderColor: theme.primary + '55' }]}
+                >
+                  <Text style={{ color: theme.link, fontSize: 14, fontWeight: '700' }}>{t(`chat.${k}`)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
           <Composer
             replyTo={replyTo}
             replyName={replyTo ? nameOf(replyTo.sender_id) : ''}
@@ -428,15 +478,121 @@ function TypingDots({ label }: { label: string }) {
   );
 }
 
-function Dot({ delay }: { delay: number }) {
+function Dot({ delay, color = '#a7f3d0' }: { delay: number; color?: string }) {
   const v = useLoop(350, delay);
   return (
     <Animated.View
       style={{
-        width: 5, height: 5, borderRadius: 3, backgroundColor: '#a7f3d0',
+        width: 6, height: 6, borderRadius: 3, backgroundColor: color,
         opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }],
       }}
     />
   );
 }
+
+/** خلفية المحادثة: رموز التبادل بشفافية خفيفة جداً (زخرفية فقط) */
+const GLYPHS: (keyof typeof Ionicons.glyphMap)[] = ['swap-horizontal', 'cash-outline', 'chatbubble-outline', 'shield-checkmark-outline', 'card-outline', 'paper-plane-outline'];
+function Wallpaper() {
+  const theme = useTheme();
+  const color = theme.dark ? 'rgba(255,255,255,0.045)' : 'rgba(7,120,79,0.07)';
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wall]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {Array.from({ length: 84 }, (_, i) => {
+        const row = Math.floor(i / 6);
+        return (
+          <View key={i} style={[styles.wallCell, { transform: [{ translateX: row % 2 ? 22 : 0 }, { rotate: `${((i * 37) % 50) - 25}deg` }] }]}>
+            {i % 5 === 2
+              ? <Text style={{ color, fontSize: 20, fontWeight: '900' }}>{i % 2 ? '₽' : 'UM'}</Text>
+              : <Ionicons name={GLYPHS[(i * 7) % GLYPHS.length]} size={22} color={color} />}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** بداية المحادثة: صورة الطرف الآخر واسمه وتقييمه + تذكير الأمان */
+function StartCard({ other }: { other: ProfileLite }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  return (
+    <View style={[styles.startCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={{ padding: 3, borderRadius: 40, backgroundColor: theme.primarySoft }}>
+        <Avatar name={other.full_name} size={60} />
+      </View>
+      <View style={{ alignItems: 'center', gap: 3 }}>
+        <Text style={{ color: theme.foreground, fontSize: 16, fontWeight: '800', textAlign: 'center' }}>{t('chat.tradingWith', { name: other.full_name })}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="star" size={13} color="#f2b526" />
+          <Text style={{ color: theme.foreground2, fontSize: 13, fontWeight: '600' }}>
+            <Num>{Number(other.rating_avg).toFixed(1)}</Num> (<Num>{other.rating_count}</Num>) · <Num>{other.completed_trades}</Num> <Ionicons name="swap-horizontal" size={12} color={theme.foreground2} />
+          </Text>
+        </View>
+      </View>
+      <View style={[styles.tip, { backgroundColor: theme.accentSoft }]}>
+        <Ionicons name="lock-closed" size={13} color={theme.accentText} style={{ marginTop: 2 }} />
+        <Text style={{ flex: 1, color: theme.accentText, fontSize: 12, lineHeight: 18, writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t('chat.start')}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** فقاعة "يكتب الآن" داخل المحادثة */
+function TypingBubble() {
+  const theme = useTheme();
+  const reduced = useReducedMotion();
+  const [pop] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  useEffect(() => {
+    if (!reduced) Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 10 }).start();
+  }, [pop, reduced]);
+  return (
+    <Animated.View style={[styles.typingBubble, { backgroundColor: theme.chatTheirs, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
+      <Dot delay={0} color={theme.muted} /><Dot delay={150} color={theme.muted} /><Dot delay={300} color={theme.muted} />
+    </Animated.View>
+  );
+}
+
+/** زر دائري للعودة إلى أحدث الرسائل، مع عدد الرسائل الجديدة */
+function LatestButton({ visible, count, onPress, label }: { visible: boolean; count: number; onPress: () => void; label: string }) {
+  const theme = useTheme();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(v, { toValue: visible ? 1 : 0, duration: 180, useNativeDriver: true }).start();
+  }, [visible, v]);
+  return (
+    <Animated.View
+      pointerEvents={visible ? 'auto' : 'none'}
+      style={[styles.latest, { opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}
+    >
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={[styles.latestBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Ionicons name="chevron-down" size={22} color={theme.link} />
+      </Pressable>
+      {count > 0 && (
+        <View style={[styles.badge, { backgroundColor: theme.primary }]}>
+          <Num style={{ color: '#ffffff', fontSize: 11, fontWeight: '800' }}>{count > 99 ? '99+' : count}</Num>
+        </View>
+      )}
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingBottom: 12, zIndex: 2,
+    borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
+    shadowColor: '#022b1c', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+  },
+  infoBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', marginEnd: 4 },
+  wall: { flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', paddingTop: 6, direction: 'ltr' },
+  wallCell: { width: '16.66%', height: 64, alignItems: 'center', justifyContent: 'center' },
+  dayPill: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#0e231b', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  systemPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '92%' },
+  startCard: { alignSelf: 'center', width: '92%', maxWidth: 340, alignItems: 'center', gap: 10, marginVertical: 12, padding: 16, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#0e231b', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  tip: { flexDirection: 'row', gap: 8, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'stretch' },
+  typingBubble: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, marginStart: 2, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 20, borderTopStartRadius: 6 },
+  latest: { position: 'absolute', bottom: 12, end: 14 },
+  latestBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, shadowColor: '#0e231b', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  badge: { position: 'absolute', top: -6, end: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  quick: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 9 },
+});

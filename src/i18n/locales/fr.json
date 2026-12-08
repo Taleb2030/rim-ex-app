@@ -219,7 +219,12 @@
     "sending": "Envoi",
     "failed": "Non envoyé",
     "retry": "Réessayer",
-    "start": "Mettez-vous d'accord sur le moyen de paiement ici, puis envoyez une capture du virement."
+    "start": "Mettez-vous d'accord sur le moyen de paiement ici, puis envoyez une capture du virement.",
+    "quick1": "Bonjour",
+    "quick2": "Je suis prêt, quel est votre moyen de paiement ?",
+    "quick3": "Envoyez-moi vos coordonnées, s’il vous plaît",
+    "tradingWith": "Vous échangez avec {{name}}",
+    "latest": "Derniers messages"
   },
   "tradeCard": {
     "rate": "Taux {{rate}}",
