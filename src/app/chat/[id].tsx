@@ -1,6 +1,6 @@
 // شاشة المحادثة (02 §6.2): مثل واتساب، كل صفقة = محادثة (A8).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -341,9 +341,8 @@ export default function ChatScreen() {
             {typing ? <TypingDots label={t('chat.typing')} /> : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Ionicons name="star" size={12} color="#ffe07a" />
-                <Text style={{ color: '#ffffff', fontSize: 12 }}>
-                  <Num>{Number(other.rating_avg).toFixed(1)}</Num> · <Num>{other.rating_count}</Num>
-                </Text>
+                <Num style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>{Number(other.rating_avg).toFixed(1)}</Num>
+                <Num style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>({other.rating_count})</Num>
               </View>
             )}
           </View>
@@ -408,7 +407,7 @@ export default function ChatScreen() {
                   <View style={{ alignItems: 'center', paddingVertical: 4, marginTop: 6 }}>
                     <View style={[styles.systemPill, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                       <Ionicons name={look.icon} size={15} color={theme[look.tone]} />
-                      <Text style={{ color: theme.foreground2, fontSize: 12, fontWeight: '600', flexShrink: 1 }}>{systemText(m)}</Text>
+                      <Text style={{ color: theme.foreground2, fontSize: 12, fontWeight: '600', flexShrink: 1, writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{systemText(m)}</Text>
                       <Num style={{ color: theme.muted, fontSize: 11 }}>{fmtTime(m.created_at, i18n.language)}</Num>
                     </View>
                   </View>
@@ -436,7 +435,7 @@ export default function ChatScreen() {
           <LatestButton visible={away} count={unseen} onPress={toLatest} label={t('chat.latest')} />
           </View>
           {showQuick && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingHorizontal: 10, paddingBottom: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 10, paddingBottom: 8 }}>
               {(['quick1', 'quick2', 'quick3'] as const).map((k) => (
                 <Pressable
                   key={k}
@@ -444,10 +443,10 @@ export default function ChatScreen() {
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.quick, { backgroundColor: pressed ? theme.primarySoft : theme.surface, borderColor: theme.primary + '55' }]}
                 >
-                  <Text style={{ color: theme.link, fontSize: 14, fontWeight: '700' }}>{t(`chat.${k}`)}</Text>
+                  <Text style={{ color: theme.link, fontSize: 14, fontWeight: '700', writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t(`chat.${k}`)}</Text>
                 </Pressable>
               ))}
-            </ScrollView>
+            </View>
           )}
           <Composer
             replyTo={replyTo}
@@ -522,12 +521,16 @@ function StartCard({ other }: { other: ProfileLite }) {
         <Avatar name={other.full_name} size={60} />
       </View>
       <View style={{ alignItems: 'center', gap: 3 }}>
-        <Text style={{ color: theme.foreground, fontSize: 16, fontWeight: '800', textAlign: 'center' }}>{t('chat.tradingWith', { name: other.full_name })}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Ionicons name="star" size={13} color="#f2b526" />
-          <Text style={{ color: theme.foreground2, fontSize: 13, fontWeight: '600' }}>
-            <Num>{Number(other.rating_avg).toFixed(1)}</Num> (<Num>{other.rating_count}</Num>) · <Num>{other.completed_trades}</Num> <Ionicons name="swap-horizontal" size={12} color={theme.foreground2} />
-          </Text>
+        <Text style={{ color: theme.foreground, fontSize: 16, fontWeight: '800', textAlign: 'center', writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t('chat.tradingWith', { name: other.full_name })}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={[styles.statChip, { backgroundColor: theme.surface2 }]}>
+            <Ionicons name="star" size={13} color="#f2b526" />
+            <Num style={{ color: theme.foreground2, fontSize: 13, fontWeight: '700' }}>{Number(other.rating_avg).toFixed(1)} ({other.rating_count})</Num>
+          </View>
+          <View style={[styles.statChip, { backgroundColor: theme.surface2 }]} accessibilityLabel={t('profile.trades')}>
+            <Ionicons name="swap-horizontal" size={13} color={theme.link} />
+            <Num style={{ color: theme.foreground2, fontSize: 13, fontWeight: '700' }}>{other.completed_trades}</Num>
+          </View>
         </View>
       </View>
       <View style={[styles.tip, { backgroundColor: theme.accentSoft }]}>
@@ -589,6 +592,7 @@ const styles = StyleSheet.create({
   dayPill: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#0e231b', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   systemPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '92%' },
   startCard: { alignSelf: 'center', width: '92%', maxWidth: 340, alignItems: 'center', gap: 10, marginVertical: 12, padding: 16, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#0e231b', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  statChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   tip: { flexDirection: 'row', gap: 8, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'stretch' },
   typingBubble: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, marginStart: 2, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 20, borderTopStartRadius: 6 },
   latest: { position: 'absolute', bottom: 12, end: 14 },
