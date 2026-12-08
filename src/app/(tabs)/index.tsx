@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 import { OFFER_SELECT, OfferCard, StartTradeSheet, type OfferWithOwner } from '@/components/offers';
 import { Screen } from '@/components/Screen';
 import { AppText, ErrorBox, LanguageButton, Loading, Num, Segmented } from '@/components/ui';
-import { Glyph, Orb } from '@/components/Ambient';
 import { FadeIn } from '@/components/FadeIn';
 import { useMe } from '@/auth/AuthProvider';
 import { useAppData, useDebouncedRealtime } from '@/hooks/AppData';
@@ -167,7 +166,7 @@ function Greeting() {
 
 type Stats = { bestRub: number | null; bestUm: number | null; openRub: number; openUm: number };
 
-/** البطاقة الرئيسية الزمردية: أفضل سعر في الاتجاهين، وزر ذهبي في الوسط يبدّل الاتجاه */
+/** البطاقة الرئيسية الزمردية (نظيفة بلا زخارف): أفضل سعر في الاتجاهين، وزر ذهبي في الوسط يبدّل الاتجاه */
 function Hero({ tab, onChoose, stats }: { tab: Currency; onChoose: (c: Currency) => void; stats: Stats }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -189,13 +188,8 @@ function Hero({ tab, onChoose, stats }: { tab: Currency; onChoose: (c: Currency)
     <View style={styles.heroShadow}>
       <View style={styles.hero}>
         <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Orb size={240} color="#ffd45e" top={-110} start={200} dx={-22} dy={18} duration={6500} />
-        <Orb size={220} color="#7af0c1" top={90} start={-110} dx={26} dy={-16} duration={7800} delay={500} />
-        <Glyph text="₽" top={10} start="86%" size={30} duration={4400} delay={0} />
-        <Glyph text="UM" top="78%" start="4%" size={22} duration={5200} delay={800} />
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 }}>
-          <Ionicons name="sparkles" size={15} color="#ffe07a" />
           <AppText variant="label" color="#ffffff" style={{ flex: 1 }}>{t('home.bestNow')}</AppText>
           <LivePill />
         </View>
