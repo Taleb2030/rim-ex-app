@@ -304,7 +304,18 @@
     "submit": "Envoyer",
     "uploading": "Envoi des photos...",
     "sent": "Demande envoyée. Le comité vous contactera sur WhatsApp.",
-    "invalidNumber": "Numéro invalide"
+    "invalidNumber": "Numéro invalide",
+    "heroTitle": "Faites-vous vérifier",
+    "heroText": "Le comité examine votre demande et vous contacte sur WhatsApp.",
+    "benefitOffers": "Publiez des offres à votre taux",
+    "benefitTrades": "Lancez des échanges avec les membres",
+    "benefitBadge": "Un badge « Vérifié » à côté de votre nom",
+    "stepNumber": "Numéro",
+    "stepPhotos": "Passeport",
+    "stepSend": "Envoi",
+    "slotRequired": "Page d’identité",
+    "slotOptional": "Facultatif",
+    "uploadingN": "Envoi de la photo {{n}} sur {{total}}…"
   },
   "errors": {
     "UNKNOWN": "Une erreur est survenue. Veuillez réessayer.",

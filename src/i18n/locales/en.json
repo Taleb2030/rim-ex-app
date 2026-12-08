@@ -304,7 +304,18 @@
     "submit": "Send",
     "uploading": "Uploading photos...",
     "sent": "Request sent. The committee will contact you on WhatsApp.",
-    "invalidNumber": "Invalid number"
+    "invalidNumber": "Invalid number",
+    "heroTitle": "Get verified",
+    "heroText": "The committee reviews your request and contacts you on WhatsApp.",
+    "benefitOffers": "Post offers at your own rate",
+    "benefitTrades": "Start trades with members",
+    "benefitBadge": "A \"Verified\" badge next to your name",
+    "stepNumber": "Number",
+    "stepPhotos": "Passport",
+    "stepSend": "Send",
+    "slotRequired": "Data page",
+    "slotOptional": "Optional",
+    "uploadingN": "Uploading photo {{n}} of {{total}}…"
   },
   "errors": {
     "UNKNOWN": "Something went wrong. Please try again.",

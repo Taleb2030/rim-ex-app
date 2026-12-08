@@ -304,7 +304,18 @@
     "submit": "إرسال",
     "uploading": "جارٍ رفع الصور...",
     "sent": "تم إرسال طلبك. ستتواصل معك اللجنة عبر واتساب.",
-    "invalidNumber": "رقم غير صحيح"
+    "invalidNumber": "رقم غير صحيح",
+    "heroTitle": "وثّق حسابك",
+    "heroText": "تراجع اللجنة طلبك وتتواصل معك على واتساب.",
+    "benefitOffers": "انشر عروضك بسعرك",
+    "benefitTrades": "ابدأ صفقات مع الأعضاء",
+    "benefitBadge": "شارة \"موثّق\" بجانب اسمك",
+    "stepNumber": "الرقم",
+    "stepPhotos": "الجواز",
+    "stepSend": "الإرسال",
+    "slotRequired": "صفحة البيانات",
+    "slotOptional": "اختياري",
+    "uploadingN": "جارٍ رفع الصورة {{n}} من {{total}}…"
   },
   "errors": {
     "UNKNOWN": "حدث خطأ غير متوقع. حاول مرة أخرى.",
