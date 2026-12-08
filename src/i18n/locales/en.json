@@ -300,7 +300,7 @@
     "deleteTitle": "Delete your account?",
     "deleteIntro": "This can't be undone. When you delete your account:",
     "deletePoint1": "Your name and username are removed, and your open offers are cancelled.",
-    "deletePoint2": "Your WhatsApp number and passport photos are deleted.",
+    "deletePoint2": "Your WhatsApp number and passport details are kept sealed for 90 days, visible only to the committee if a fraud report is made, then permanently erased.",
     "deletePoint3": "Past trades and messages stay visible to the other person, shown as “Deleted”.",
     "deleteConfirm": "Delete my account permanently",
     "block": "Block user",
@@ -392,7 +392,8 @@
     "CAMERA_DENIED": "Can't access the camera or photos. Allow them in your phone settings.",
     "ACTIVE_TRADE": "You have a trade in progress. Finish or cancel it before deleting your account.",
     "BLOCKED": "You can't trade or chat with this user.",
-    "INVALID_USER": "This user is not valid."
+    "INVALID_USER": "This user is not valid.",
+    "REPORT_OPEN": "A report involving you is being reviewed. You can delete your account once it's closed."
   },
   "viewer": {
     "zoomIn": "Zoom in",

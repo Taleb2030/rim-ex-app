@@ -300,7 +300,7 @@
     "deleteTitle": "Supprimer votre compte ?",
     "deleteIntro": "Cette action est irréversible. Si vous supprimez votre compte :",
     "deletePoint1": "Votre nom et votre identifiant sont supprimés, et vos offres ouvertes sont annulées.",
-    "deletePoint2": "Votre numéro WhatsApp et les photos de votre passeport sont effacés.",
+    "deletePoint2": "Votre numéro WhatsApp et les données de votre passeport sont conservés sous scellés pendant 90 jours, visibles uniquement par le comité en cas de signalement de fraude, puis effacés définitivement.",
     "deletePoint3": "Les échanges et messages passés restent visibles pour l’autre personne, sous le nom « Supprimé ».",
     "deleteConfirm": "Supprimer définitivement mon compte",
     "block": "Bloquer",
@@ -392,7 +392,8 @@
     "CAMERA_DENIED": "Accès à l'appareil photo ou aux photos impossible. Autorisez-le dans les réglages du téléphone.",
     "ACTIVE_TRADE": "Vous avez un échange en cours. Terminez-le ou annulez-le avant de supprimer votre compte.",
     "BLOCKED": "Vous ne pouvez pas échanger ni discuter avec cet utilisateur.",
-    "INVALID_USER": "Cet utilisateur n’est pas valide."
+    "INVALID_USER": "Cet utilisateur n’est pas valide.",
+    "REPORT_OPEN": "Un signalement vous concernant est en cours d’examen. Vous pourrez supprimer votre compte une fois qu’il sera clos."
   },
   "viewer": {
     "zoomIn": "Agrandir",
