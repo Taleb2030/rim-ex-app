@@ -294,7 +294,23 @@
     "notificationsHint": "Messages, échanges et nouvelles offres",
     "passwordHint": "Gardez votre compte sécurisé",
     "signOutConfirm": "Se déconnecter de cet appareil ?",
-    "madeFor": "Conçu pour les étudiants mauritaniens en Russie"
+    "madeFor": "Conçu pour les étudiants mauritaniens en Russie",
+    "deleteAccount": "Supprimer le compte",
+    "deleteHint": "Supprimer définitivement votre compte",
+    "deleteTitle": "Supprimer votre compte ?",
+    "deleteIntro": "Cette action est irréversible. Si vous supprimez votre compte :",
+    "deletePoint1": "Votre nom et votre identifiant sont supprimés, et vos offres ouvertes sont annulées.",
+    "deletePoint2": "Votre numéro WhatsApp et les photos de votre passeport sont effacés.",
+    "deletePoint3": "Les échanges et messages passés restent visibles pour l’autre personne, sous le nom « Supprimé ».",
+    "deleteConfirm": "Supprimer définitivement mon compte",
+    "block": "Bloquer",
+    "unblock": "Débloquer",
+    "blockTitle": "Bloquer {{name}} ?",
+    "blockText": "Vous ne verrez plus ses offres, et aucun de vous deux ne pourra lancer un échange ni écrire à l’autre. Il ne sera pas prévenu.",
+    "blocked": "Vous avez bloqué cet utilisateur",
+    "blockedUsers": "Utilisateurs bloqués",
+    "blockedHint": "Les personnes que vous avez bloquées",
+    "noBlocked": "Vous n’avez bloqué personne."
   },
   "verify": {
     "title": "Vérifier votre compte",
@@ -373,7 +389,10 @@
     "RECORDER_UNSUPPORTED": "L'enregistrement vocal n'est pas disponible sur cet appareil.",
     "VOICE_TOO_LARGE": "Le message vocal est trop volumineux.",
     "IMAGE_TOO_LARGE": "La photo est trop volumineuse (10 Mo max).",
-    "CAMERA_DENIED": "Accès à l'appareil photo ou aux photos impossible. Autorisez-le dans les réglages du téléphone."
+    "CAMERA_DENIED": "Accès à l'appareil photo ou aux photos impossible. Autorisez-le dans les réglages du téléphone.",
+    "ACTIVE_TRADE": "Vous avez un échange en cours. Terminez-le ou annulez-le avant de supprimer votre compte.",
+    "BLOCKED": "Vous ne pouvez pas échanger ni discuter avec cet utilisateur.",
+    "INVALID_USER": "Cet utilisateur n’est pas valide."
   },
   "viewer": {
     "zoomIn": "Agrandir",

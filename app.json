@@ -7,14 +7,18 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "app.hawwili",
+      "supportsTablet": false,
+      "bundleIdentifier": "app.rimex",
       "infoPlist": {
         "CFBundleLocalizations": [
           "ar",
           "en",
           "fr"
-        ]
+        ],
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "android": {
@@ -25,7 +29,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.hawwili",
+      "package": "app.rimex",
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
@@ -55,14 +59,14 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "حوّلي يستخدم الميكروفون لإرسال رسائل صوتية في المحادثة. Hawwili uses the microphone to send voice messages in chat."
+          "microphonePermission": "ريم-أكس يستخدم الميكروفون لإرسال رسائل صوتية في المحادثة. Rim-ex uses the microphone to send voice messages in chat."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "حوّلي يحتاج الصور لإرسالها في المحادثة ولتوثيق حسابك. Hawwili uses your photos to send them in chat and to verify your account.",
-          "cameraPermission": "حوّلي يستخدم الكاميرا لتصوير الإيصالات وجواز السفر. Hawwili uses the camera to take photos of receipts and your passport.",
+          "photosPermission": "ريم-أكس يحتاج صورك لإرسالها في المحادثة ولتوثيق حسابك. Rim-ex uses your photos to send them in chat and to verify your account.",
+          "cameraPermission": "ريم-أكس يستخدم الكاميرا لتصوير إيصالات التحويل وجواز السفر للتوثيق. Rim-ex uses the camera to photograph transfer receipts and your passport for verification.",
           "microphonePermission": false
         }
       ],
@@ -86,7 +90,7 @@
         }
       ]
     ],
-    "scheme": "hawwili",
+    "scheme": "rimex",
     "experiments": {
       "typedRoutes": true
     },

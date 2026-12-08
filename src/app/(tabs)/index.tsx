@@ -36,7 +36,13 @@ export default function HomeScreen() {
   const heroIn = useFadeUp();
 
   const { data, error, loading, reload } = useAsync(async () => {
-    return must(await supabase.from('offers').select(OFFER_SELECT).in('status', ['open', 'locked']).limit(500)) as unknown as OfferWithOwner[];
+    const [offers, blocks] = await Promise.all([
+      supabase.from('offers').select(OFFER_SELECT).in('status', ['open', 'locked']).limit(500),
+      supabase.from('user_blocks').select('blocked_id'),
+    ]);
+    // عروض من حظرتهم لا تظهر
+    const hidden = new Set(((blocks.data ?? []) as { blocked_id: string }[]).map((b) => b.blocked_id));
+    return (must(offers) as unknown as OfferWithOwner[]).filter((o) => !hidden.has(o.owner_id));
   }, []);
 
   // تحديث مباشر: عرض جديد، قُفل، عاد مفتوحاً

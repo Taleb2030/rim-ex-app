@@ -294,7 +294,23 @@
     "notificationsHint": "Messages, trades and new offers",
     "passwordHint": "Keep your account secure",
     "signOutConfirm": "Sign out of this device?",
-    "madeFor": "Made for Mauritanian students in Russia"
+    "madeFor": "Made for Mauritanian students in Russia",
+    "deleteAccount": "Delete account",
+    "deleteHint": "Permanently remove your account",
+    "deleteTitle": "Delete your account?",
+    "deleteIntro": "This can't be undone. When you delete your account:",
+    "deletePoint1": "Your name and username are removed, and your open offers are cancelled.",
+    "deletePoint2": "Your WhatsApp number and passport photos are deleted.",
+    "deletePoint3": "Past trades and messages stay visible to the other person, shown as “Deleted”.",
+    "deleteConfirm": "Delete my account permanently",
+    "block": "Block user",
+    "unblock": "Unblock",
+    "blockTitle": "Block {{name}}?",
+    "blockText": "You won't see their offers, and neither of you can start a trade or send messages to the other. They won't be told.",
+    "blocked": "You blocked this user",
+    "blockedUsers": "Blocked users",
+    "blockedHint": "People you have blocked",
+    "noBlocked": "You haven’t blocked anyone."
   },
   "verify": {
     "title": "Verify your account",
@@ -373,7 +389,10 @@
     "RECORDER_UNSUPPORTED": "Voice recording isn't available on this device.",
     "VOICE_TOO_LARGE": "The voice message is too large.",
     "IMAGE_TOO_LARGE": "The photo is too large (10MB max).",
-    "CAMERA_DENIED": "Can't access the camera or photos. Allow them in your phone settings."
+    "CAMERA_DENIED": "Can't access the camera or photos. Allow them in your phone settings.",
+    "ACTIVE_TRADE": "You have a trade in progress. Finish or cancel it before deleting your account.",
+    "BLOCKED": "You can't trade or chat with this user.",
+    "INVALID_USER": "This user is not valid."
   },
   "viewer": {
     "zoomIn": "Zoom in",

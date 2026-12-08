@@ -14,10 +14,10 @@ import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { FadeIn } from '@/components/FadeIn';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { Screen } from '@/components/Screen';
-import { AppText, Button, ErrorBox, LanguageButton, Notice, Sheet } from '@/components/ui';
+import { AppText, Avatar, Button, ErrorBox, LanguageButton, Loading, Notice, Sheet } from '@/components/ui';
+import { useAction, useAsync } from '@/hooks/useAsync';
 import { useReducedMotion } from '@/lib/motion';
-import { useAction } from '@/hooks/useAsync';
-import { rpc } from '@/lib/api';
+import { invokeFunction, must, rpc } from '@/lib/api';
 import { enablePush, openSettingsForPush, pushState, turnOffPush, type PushState } from '@/services/push';
 import { supabase } from '@/lib/supabase';
 import { radius, useTheme } from '@/lib/theme';
@@ -34,6 +34,8 @@ export default function ProfileScreen() {
   const notif = useAction();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordDone, setPasswordDone] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [blockedOpen, setBlockedOpen] = useState(false);
 
   useEffect(() => { pushState().then(setPush).catch(() => setPush('unsupported')); }, []);
 
@@ -103,11 +105,21 @@ export default function ProfileScreen() {
         {passwordDone && <Notice tone="success">{t('changePassword.done')}</Notice>}
         <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SettingRow icon="key-outline" colors={['#64748b', '#334155']} label={t('profile.changePassword')} hint={t('profile.passwordHint')} onPress={() => { setPasswordDone(false); setPasswordOpen(true); }} />
-          <SettingRow icon="log-out-outline" colors={['#f87171', '#dc2626']} label={t('profile.signOut')} labelColor={theme.danger} onPress={confirmSignOut} last />
+          <SettingRow icon="ban-outline" colors={['#a78bfa', '#7c3aed']} label={t('profile.blockedUsers')} hint={t('profile.blockedHint')} onPress={() => setBlockedOpen(true)} />
+          <SettingRow icon="log-out-outline" colors={['#fb923c', '#ea580c']} label={t('profile.signOut')} onPress={confirmSignOut} />
+          <SettingRow icon="trash-outline" colors={['#f87171', '#dc2626']} label={t('profile.deleteAccount')} hint={t('profile.deleteHint')} labelColor={theme.danger} onPress={() => setDeleteOpen(true)} last />
         </View>
       </FadeIn>
 
       <FadeIn delay={340}><Footer /></FadeIn>
+
+      <Sheet open={blockedOpen} onClose={() => setBlockedOpen(false)} title={t('profile.blockedUsers')}>
+        {blockedOpen && <BlockedUsers />}
+      </Sheet>
+
+      <Sheet open={deleteOpen} onClose={() => setDeleteOpen(false)} title={t('profile.deleteTitle')}>
+        <DeleteAccount onCancel={() => setDeleteOpen(false)} onDeleted={signOut} />
+      </Sheet>
 
       <Sheet open={passwordOpen} onClose={() => setPasswordOpen(false)} title={t('profile.changePassword')}>
         <ChangePasswordForm onDone={() => { setPasswordOpen(false); setPasswordDone(true); }} />
@@ -196,6 +208,70 @@ function SettingRow({ icon, colors, label, hint, labelColor, children, below, on
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [rowStyle, pressed && { backgroundColor: theme.surface2 }]}>
       {body}
     </Pressable>
+  );
+}
+
+/** قائمة من حظرتهم، مع إلغاء الحظر */
+function BlockedUsers() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const unblock = useAction();
+  const { data, error, loading, reload } = useAsync(async () => {
+    const res = await supabase.from('user_blocks')
+      .select('blocked_id, profile:profiles!user_blocks_blocked_id_fkey(full_name, username)')
+      .order('created_at', { ascending: false });
+    return must(res) as unknown as { blocked_id: string; profile: { full_name: string; username: string } | null }[];
+  }, []);
+  if (loading && !data) return <Loading />;
+  return (
+    <View style={{ gap: 10 }}>
+      <ErrorBox error={error ?? unblock.error} onRetry={reload} />
+      {data?.length === 0 && <AppText color={theme.muted} style={{ textAlign: 'center', paddingVertical: 16 }}>{t('profile.noBlocked')}</AppText>}
+      {data?.map((b) => (
+        <View key={b.blocked_id} style={[styles.blockedRow, { backgroundColor: theme.surface2 }]}>
+          <Avatar name={b.profile?.full_name ?? '?'} size={38} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="label" numberOfLines={1}>{b.profile?.full_name ?? ''}</AppText>
+            <AppText variant="small" color={theme.muted} numberOfLines={1}>@{b.profile?.username ?? ''}</AppText>
+          </View>
+          <Button
+            variant="secondary" title={t('profile.unblock')} disabled={unblock.busy} style={{ minHeight: 38, paddingHorizontal: 12 }}
+            onPress={async () => { if (await unblock.run(async () => { await rpc('unblock_user', { p_user_id: b.blocked_id }); return true; })) reload(); }}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** حذف الحساب (شرط App Store): شرح واضح لما سيحدث، ثم تأكيد */
+function DeleteAccount({ onCancel, onDeleted }: { onCancel: () => void; onDeleted: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const del = useAction();
+  const run = async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+    const ok = await del.run(async () => { await invokeFunction('delete-account'); return true; });
+    if (ok) await onDeleted();
+  };
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ alignItems: 'center' }}>
+        <View style={[styles.deleteIcon, { backgroundColor: theme.dangerSoft }]}>
+          <Ionicons name="trash" size={28} color={theme.danger} />
+        </View>
+      </View>
+      <AppText color={theme.foreground2}>{t('profile.deleteIntro')}</AppText>
+      {(['deletePoint1', 'deletePoint2', 'deletePoint3'] as const).map((k) => (
+        <View key={k} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+          <Ionicons name="ellipse" size={7} color={theme.danger} style={{ marginTop: 8 }} />
+          <AppText style={{ flex: 1 }}>{t(`profile.${k}`)}</AppText>
+        </View>
+      ))}
+      <ErrorBox error={del.error} />
+      <Button variant="danger" icon="trash-outline" title={t('profile.deleteConfirm')} loading={del.busy} onPress={run} />
+      <Button variant="ghost" title={t('common.cancel')} onPress={onCancel} disabled={del.busy} />
+    </View>
   );
 }
 
@@ -292,5 +368,7 @@ const styles = StyleSheet.create({
   chevron: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   mini: { width: '100%', height: 70, borderRadius: 12, overflow: 'hidden' },
   check: { position: 'absolute', top: 5, end: 5, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#ffffff' },
+  blockedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14 },
+  deleteIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   footerLogo: { width: 40, height: 40, borderRadius: 11 },
 });

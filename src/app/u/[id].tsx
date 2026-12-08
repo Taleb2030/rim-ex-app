@@ -1,17 +1,19 @@
 // الملف العام لمستخدم آخر (02 §7): بدون رقم واتساب
 import { useState } from 'react';
-import { Animated, ScrollView, View } from 'react-native';
+import { Alert, Animated, ScrollView, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { OFFER_SELECT, OfferCard, StartTradeSheet, type OfferWithOwner } from '@/components/offers';
-import { AppText, Empty, ErrorBox, Loading, Num } from '@/components/ui';
+import { AppText, Button, Empty, ErrorBox, Loading, Num } from '@/components/ui';
+import { useMe } from '@/auth/AuthProvider';
 import { FadeIn } from '@/components/FadeIn';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { useLoop } from '@/lib/motion';
 import { useDebouncedRealtime } from '@/hooks/AppData';
-import { useAsync } from '@/hooks/useAsync';
-import { must } from '@/lib/api';
+import { useAction, useAsync } from '@/hooks/useAsync';
+import { must, rpc } from '@/lib/api';
 import { fmtNumber } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -25,15 +27,30 @@ export default function PublicProfileScreen() {
   const [selected, setSelected] = useState<OfferWithOwner | null>(null);
 
   const { data, error, loading, reload } = useAsync(async () => {
-    const [p, o] = await Promise.all([
+    const [p, o, b] = await Promise.all([
       supabase.from('profiles').select('id, username, full_name, status, rating_avg, rating_count, completed_trades, created_at').eq('id', userId).maybeSingle(),
       supabase.from('offers').select(OFFER_SELECT).eq('owner_id', userId).eq('status', 'open').order('created_at', { ascending: false }),
+      supabase.from('user_blocks').select('blocked_id').eq('blocked_id', userId).maybeSingle(),
     ]);
-    return { profile: must(p) as Profile | null, offers: must(o) as unknown as OfferWithOwner[] };
+    return { profile: must(p) as Profile | null, offers: must(o) as unknown as OfferWithOwner[], blocked: !!b.data };
   }, [userId]);
 
   useDebouncedRealtime(['offers'], reload);
   const profile = data?.profile;
+  const me = useMe();
+  const blockAction = useAction();
+  const toggleBlock = () => {
+    if (!profile) return;
+    const run = async () => {
+      const ok = await blockAction.run(async () => { await rpc(data?.blocked ? 'unblock_user' : 'block_user', { p_user_id: profile.id }); return true; });
+      if (ok) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined); reload(); }
+    };
+    if (data?.blocked) { void run(); return; }
+    Alert.alert(t('profile.blockTitle', { name: profile.full_name }), t('profile.blockText'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.block'), style: 'destructive', onPress: () => void run() },
+    ]);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -49,8 +66,25 @@ export default function PublicProfileScreen() {
                 <Num style={{ color: theme.link, fontWeight: '800', fontSize: 13 }}>{fmtNumber(data.offers.length, 0)}</Num>
               </View>
             </FadeIn>
-            {data.offers.length === 0 ? <EmptyOffers text={t('profile.noOpenOffers')} /> : (
+            {data.blocked ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, borderRadius: 14, backgroundColor: theme.dangerSoft }}>
+                <Ionicons name="ban" size={18} color={theme.danger} />
+                <AppText color={theme.danger} style={{ flex: 1, fontWeight: '700' }}>{t('profile.blocked')}</AppText>
+              </View>
+            ) : data.offers.length === 0 ? <EmptyOffers text={t('profile.noOpenOffers')} /> : (
               <View style={{ gap: 12 }}>{data.offers.map((o, i) => <OfferCard key={o.id} offer={o} index={i} onOpen={setSelected} />)}</View>
+            )}
+            {profile.id !== me.id && (
+              <View style={{ marginTop: 8, gap: 8 }}>
+                <ErrorBox error={blockAction.error} />
+                <Button
+                  variant={data.blocked ? 'secondary' : 'danger'}
+                  icon={data.blocked ? 'lock-open-outline' : 'ban-outline'}
+                  title={data.blocked ? t('profile.unblock') : t('profile.block')}
+                  loading={blockAction.busy}
+                  onPress={toggleBlock}
+                />
+              </View>
             )}
           </>
         )}

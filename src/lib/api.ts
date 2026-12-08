@@ -46,3 +46,15 @@ export async function uploadFile(bucket: string, path: string, file: ArrayBuffer
   const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType, upsert: false, cacheControl: '31536000' });
   if (error && !/already exists|Duplicate/i.test(error.message)) throw toAppError(error);
 }
+
+/** استدعاء Edge Function: خطأ الدالة ({ error: 'CODE' }) يصبح AppError بنفس الرمز */
+export async function invokeFunction<T = unknown>(name: string, body: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) {
+    const res = (error as { context?: Response }).context;
+    let code: string | undefined;
+    try { code = res ? ((await res.json()) as { error?: string }).error : undefined; } catch { /* ليس JSON */ }
+    throw code && CODE_RE.test(code) ? new AppError(code) : toAppError(error);
+  }
+  return data as T;
+}
