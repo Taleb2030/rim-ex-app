@@ -1,6 +1,8 @@
 // شاشة المحادثة (02 §6.2): مثل واتساب، كل صفقة = محادثة (A8).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, FlatList, Pressable, Text, View } from 'react-native';
+import { Animated, AppState, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { isRTL } from '@/i18n';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -14,12 +16,13 @@ import { Composer, MessageBubble, type ChatMessage } from '@/components/chat';
 import { ImageViewer } from '@/components/ImageViewer';
 import { OfflineBar } from '@/components/Screen';
 import { TradeCard } from '@/components/TradeCard';
-import { AppText, Avatar, Empty, ErrorBox, Loading, Num, Stars, VerifiedMark } from '@/components/ui';
+import { Avatar, Empty, ErrorBox, Loading, Num } from '@/components/ui';
 import { useAppData, useRealtime } from '@/hooks/AppData';
 import { must, rpc, signedUrls, toAppError, uploadFile, type AppError } from '@/lib/api';
 import { fmtDate, fmtTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { useLoop } from '@/lib/motion';
 import type { Currency, Message, ProfileLite, Trade } from '@/lib/types';
 import { readFile, type LocalFile } from '@/services/media';
 
@@ -293,20 +296,31 @@ export default function ChatScreen() {
     return rel ? t(`chat.${rel}`) : fmtDate(iso, i18n.language);
   };
 
+  const headerColors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#087a50', '#05553a'] as const);
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 8, backgroundColor: theme.surface, borderBottomWidth: 0.5, borderBottomColor: theme.border }}>
-      <Pressable onPress={goBack} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="chevron-back" size={26} color={theme.link} style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingTop: insets.top + 6, paddingBottom: 10 }}>
+      <LinearGradient colors={headerColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Pressable onPress={goBack} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.back')} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.15)' : 'transparent' })}>
+        <Ionicons name="chevron-back" size={26} color="#ffffff" style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
       </Pressable>
       {other && (
         <Pressable onPress={() => router.push({ pathname: '/u/[id]', params: { id: other.id } })} accessibilityRole="link" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Avatar name={other.full_name} size={38} />
-          <View style={{ flex: 1, gap: 1 }}>
+          <View style={{ padding: 2, borderRadius: 24, backgroundColor: '#ffe07a' }}>
+            <Avatar name={other.full_name} size={40} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <AppText variant="label" numberOfLines={1} style={{ fontSize: 16, flexShrink: 1 }}>{other.full_name}</AppText>
-              <VerifiedMark status={other.status} />
+              <Text numberOfLines={1} style={{ color: '#ffffff', fontSize: 17, fontWeight: '800', flexShrink: 1 }}>{other.full_name}</Text>
+              {other.status === 'verified' && <Ionicons name="checkmark-circle" size={16} color="#7dd3fc" accessibilityLabel={t('userStatus.verified')} />}
             </View>
-            {typing ? <AppText variant="small" color={theme.success}>{t('chat.typing')}</AppText> : <Stars avg={other.rating_avg} count={other.rating_count} />}
+            {typing ? <TypingDots label={t('chat.typing')} /> : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Ionicons name="star" size={12} color="#ffe07a" />
+                <Text style={{ color: '#ffffff', fontSize: 12 }}>
+                  <Num>{Number(other.rating_avg).toFixed(1)}</Num> · <Num>{other.rating_count}</Num>
+                </Text>
+              </View>
+            )}
           </View>
         </Pressable>
       )}
@@ -314,8 +328,9 @@ export default function ChatScreen() {
   );
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: theme.surface }}>
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: theme.chatBg }}>
       <Stack.Screen options={{ headerShown: false }} />
+      <StatusBar style="light" />
       {header}
       <OfflineBar />
       {loading && !trade ? (
@@ -398,5 +413,30 @@ export default function ChatScreen() {
       )}
       <ImageViewer src={viewer} onClose={() => setViewer(null)} />
     </SafeAreaView>
+  );
+}
+
+/** "يكتب…" مع ثلاث نقاط تقفز بالتتابع */
+function TypingDots({ label }: { label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <Dot delay={0} /><Dot delay={150} /><Dot delay={300} />
+      </View>
+      <Text style={{ color: '#a7f3d0', fontSize: 12, fontWeight: '700' }}>{label}</Text>
+    </View>
+  );
+}
+
+function Dot({ delay }: { delay: number }) {
+  const v = useLoop(350, delay);
+  return (
+    <Animated.View
+      style={{
+        width: 5, height: 5, borderRadius: 3, backgroundColor: '#a7f3d0',
+        opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }],
+      }}
+    />
   );
 }

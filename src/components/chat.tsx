@@ -35,6 +35,11 @@ function alignFor(dir: 'rtl' | 'ltr') {
 /** الوقت الحالي وزمن التسجيل (دوال خارج المكوّن، تُستدعى من معالجات الأحداث فقط) */
 const now = () => Date.now();
 const secondsSince = (start: number) => (now() - start) / 1000;
+/** رسالة وصلت/أُرسلت للتو؟ (تظهر بحركة، والقديمة تظهر مباشرة عند التمرير) */
+const isFresh = (m: ChatMessage) => !!m.local || now() - new Date(m.created_at).getTime() < 4000;
+
+/** ألوان فقاعتي (زمردية بنص أبيض) وفقاعة الطرف الآخر */
+const MINE = { fg: '#ffffff', meta: '#d6f4e3', quoteBg: 'rgba(255,255,255,0.16)', quoteName: '#ffe07a', quoteText: 'rgba(255,255,255,0.92)' };
 
 export function preview(m: Pick<Message, 'type' | 'body'>, t: (k: string) => string): string {
   if (m.type === 'image') return `📷 ${t('chat.image')}`;
@@ -77,20 +82,20 @@ export function VoicePlayer({ src, duration, mine }: { src?: string; duration: n
         onPress={toggle}
         disabled={!src}
         accessibilityRole="button"
-        style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? theme.success : theme.primary, opacity: src ? 1 : 0.4 }}
+        style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? '#ffffff' : theme.primary, opacity: src ? 1 : 0.4 }}
       >
-        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color="#fff" style={status.playing ? undefined : { marginLeft: 2 }} />
+        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color={mine ? '#07784f' : '#fff'} style={status.playing ? undefined : { marginLeft: 2 }} />
       </Pressable>
       <View style={{ flex: 1, gap: 4 }}>
         <Pressable
           onLayout={(e) => setWidth(e.nativeEvent.layout.width || 1)}
           onPress={(e) => { if (status.duration) player.seekTo((e.nativeEvent.locationX / width) * status.duration).catch(() => undefined); }}
           hitSlop={10}
-          style={{ height: 5, borderRadius: 3, backgroundColor: theme.dark ? 'rgba(255,255,255,0.18)' : 'rgba(15,36,33,0.15)' }}
+          style={{ height: 5, borderRadius: 3, backgroundColor: mine ? 'rgba(255,255,255,0.3)' : theme.dark ? 'rgba(255,255,255,0.18)' : 'rgba(15,36,33,0.15)' }}
         >
-          <View style={{ height: 5, borderRadius: 3, width: `${progress * 100}%`, backgroundColor: theme.primary }} />
+          <View style={{ height: 5, borderRadius: 3, width: `${progress * 100}%`, backgroundColor: mine ? '#ffe07a' : theme.primary }} />
         </Pressable>
-        <Num style={{ color: theme.chatMeta, fontSize: 11 }}>{fmtClock(status.playing || status.currentTime ? status.currentTime : duration ?? 0)}</Num>
+        <Num style={{ color: mine ? MINE.meta : theme.chatMeta, fontSize: 11 }}>{fmtClock(status.playing || status.currentTime ? status.currentTime : duration ?? 0)}</Num>
       </View>
     </View>
   );
@@ -146,11 +151,26 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
     });
   });
 
+  // دخول الرسالة الجديدة: تكبر قليلاً من جهة صاحبها وتظهر
+  const [appear] = useState(() => new Animated.Value(isFresh(m) ? 0 : 1));
+  useEffect(() => {
+    Animated.spring(appear, { toValue: 1, friction: 7, tension: 120, useNativeDriver: true }).start();
+  }, [appear]);
+  const enter = {
+    opacity: appear.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1] }),
+    transform: [
+      { translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+      { scale: appear.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+    ],
+  };
+  const fg = mine ? MINE.fg : theme.foreground;
+  const meta = mine ? MINE.meta : theme.chatMeta;
+
   const bodyDir = dirOf(m.body);
   const cornerStyle = first ? (mine ? { borderTopEndRadius: 6 } : { borderTopStartRadius: 6 }) : null;
 
   return (
-    <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', borderRadius: 12, backgroundColor: highlight ? 'rgba(7,120,79,0.15)' : 'transparent' }}>
+    <Animated.View style={[{ alignItems: mine ? 'flex-end' : 'flex-start', borderRadius: 12, backgroundColor: highlight ? 'rgba(7,120,79,0.15)' : 'transparent' }, enter]}>
       <Animated.View {...pan.panHandlers} style={{ maxWidth: '82%', transform: [{ translateX: dx }] }}>
         <Pressable
           onLongPress={canReply ? () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined); onReply(m); } : undefined}
@@ -163,14 +183,14 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
           ]}
         >
           {replied && (
-            <Pressable onPress={() => onJump(replied.id)} style={[styles.quote, { borderStartColor: theme.primary, backgroundColor: theme.dark ? 'rgba(255,255,255,0.07)' : 'rgba(15,36,33,0.06)' }]}>
-              <Text style={{ color: theme.link, fontWeight: '700', fontSize: 12 }}>{repliedName}</Text>
-              <Text numberOfLines={1} style={{ color: theme.foreground2, fontSize: 12, writingDirection: dirOf(replied.body), textAlign: alignFor(dirOf(replied.body)) }}>{preview(replied, t)}</Text>
+            <Pressable onPress={() => onJump(replied.id)} style={[styles.quote, { borderStartColor: mine ? MINE.quoteName : theme.primary, backgroundColor: mine ? MINE.quoteBg : theme.dark ? 'rgba(255,255,255,0.07)' : 'rgba(15,36,33,0.06)' }]}>
+              <Text style={{ color: mine ? MINE.quoteName : theme.link, fontWeight: '700', fontSize: 12 }}>{repliedName}</Text>
+              <Text numberOfLines={1} style={{ color: mine ? MINE.quoteText : theme.foreground2, fontSize: 12, writingDirection: dirOf(replied.body), textAlign: alignFor(dirOf(replied.body)) }}>{preview(replied, t)}</Text>
             </Pressable>
           )}
 
           {m.type === 'text' && (
-            <Text selectable style={{ color: theme.foreground, fontSize: 15.5, lineHeight: 22, writingDirection: bodyDir, textAlign: alignFor(bodyDir) }}>{m.body}</Text>
+            <Text selectable style={{ color: fg, fontSize: 15.5, lineHeight: 22, writingDirection: bodyDir, textAlign: alignFor(bodyDir) }}>{m.body}</Text>
           )}
 
           {m.type === 'image' && (
@@ -188,12 +208,12 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
           {m.type === 'voice' && <VoicePlayer src={mediaUrl} duration={m.duration_sec} mine={mine} />}
 
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 2 }}>
-            <Num style={{ color: theme.chatMeta, fontSize: 11 }}>{fmtTime(m.created_at, i18n.language)}</Num>
+            <Num style={{ color: meta, fontSize: 11 }}>{fmtTime(m.created_at, i18n.language)}</Num>
             {mine && (
-              m.local?.status === 'sending' ? <Ionicons name="time-outline" size={13} color={theme.chatMeta} accessibilityLabel={t('chat.sending')} />
-                : m.local?.status === 'failed' ? <Ionicons name="alert-circle" size={14} color={theme.danger} />
-                : m.read_at ? <Ionicons name="checkmark-done" size={15} color={theme.verified} accessibilityLabel="✓✓" />
-                : <Ionicons name="checkmark" size={15} color={theme.chatMeta} accessibilityLabel="✓" />
+              m.local?.status === 'sending' ? <Ionicons name="time-outline" size={13} color={meta} accessibilityLabel={t('chat.sending')} />
+                : m.local?.status === 'failed' ? <Ionicons name="alert-circle" size={14} color="#ffd1d1" />
+                : m.read_at ? <Ionicons name="checkmark-done" size={15} color="#ffe07a" accessibilityLabel="✓✓" />
+                : <Ionicons name="checkmark" size={15} color={meta} accessibilityLabel="✓" />
             )}
           </View>
           {m.local?.status === 'failed' && (
@@ -203,7 +223,7 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
           )}
         </Pressable>
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -349,7 +369,7 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
   const hasText = !!text.trim();
 
   return (
-    <View style={{ backgroundColor: theme.dark ? 'rgba(13,25,24,0.96)' : 'rgba(241,245,244,0.96)', paddingHorizontal: 10, paddingTop: 8, paddingBottom: Math.max(bottomInset, 10) }}>
+    <View style={{ backgroundColor: theme.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border, paddingHorizontal: 10, paddingTop: 8, paddingBottom: Math.max(bottomInset, 10) }}>
       {notice && (
         <View style={{ marginBottom: 8, borderRadius: 16, backgroundColor: theme.dangerSoft, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text style={{ flex: 1, color: theme.danger, fontSize: 14, writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{notice.text}</Text>
@@ -390,7 +410,7 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
             </Text>
           </View>
         ) : (
-          <View style={[styles.field, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={[styles.field, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
             <Pressable
               onPress={() => setAttachOpen((v) => !v)}
               accessibilityLabel={t('chat.gallery')}
@@ -442,13 +462,13 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
 
 const styles = StyleSheet.create({
   bubble: {
-    borderRadius: 18, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6,
-    shadowColor: '#0f2421', shadowOpacity: 0.1, shadowRadius: 1.5, shadowOffset: { width: 0, height: 1 }, elevation: 1,
+    borderRadius: 20, paddingHorizontal: 13, paddingTop: 8, paddingBottom: 6,
+    shadowColor: '#0e231b', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1.5 }, elevation: 1,
   },
   quote: { borderStartWidth: 3, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 6 },
   replyBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, borderStartWidth: 3, paddingHorizontal: 12, paddingVertical: 8 },
   attachBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
-  field: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, borderWidth: StyleSheet.hairlineWidth },
+  field: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, borderWidth: 1 },
   iconBtn: { width: 40, height: 40, margin: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#07784f', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
 });

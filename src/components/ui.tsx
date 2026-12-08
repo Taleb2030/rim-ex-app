@@ -317,12 +317,21 @@ export function Stars({ avg, count }: { avg: number; count: number }) {
   );
 }
 
+// تدرجات الصور الرمزية (يُختار واحد ثابت حسب الاسم). كل منها يحقق تبايناً كافياً مع الحرف الأبيض
+const AVATAR_GRADIENTS = [
+  ['#0a8558', '#05603e'], ['#2563eb', '#1e40af'], ['#7c3aed', '#5b21b6'],
+  ['#db2777', '#9d174d'], ['#c2410c', '#7c2d12'], ['#0e7490', '#164e63'],
+] as const;
+
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
-  const theme = useTheme();
   const letter = (name.trim()[0] ?? '?').toUpperCase();
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const colors = AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length];
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: theme.link, fontWeight: '700', fontSize: size * 0.4 }}>{letter}</Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: size * 0.42 }}>{letter}</Text>
     </View>
   );
 }

@@ -1,20 +1,23 @@
 // قائمة المحادثات (02 §6.1): كل صفقة = محادثة، الأحدث أولاً
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { Animated, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { isRTL } from '@/i18n';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/auth/AuthProvider';
 import { preview } from '@/components/chat';
 import { Screen } from '@/components/Screen';
-import { AppText, Avatar, Empty, ErrorBox, Loading, Num, VerifiedMark } from '@/components/ui';
+import { AppText, Avatar, ErrorBox, Loading, Num, VerifiedMark } from '@/components/ui';
+import { FadeIn } from '@/components/FadeIn';
+import { useLoop } from '@/lib/motion';
 import { useDebouncedRealtime } from '@/hooks/AppData';
 import { useAsync } from '@/hooks/useAsync';
 import { must, rpc } from '@/lib/api';
 import { fmtDate, fmtTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { textDir } from '@/lib/textDir';
-import { useTheme } from '@/lib/theme';
+import { radius, useTheme } from '@/lib/theme';
 import type { MessageType, ProfileLite, TradeStatus } from '@/lib/types';
 
 type Conversation = {
@@ -66,11 +69,11 @@ export default function ChatListScreen() {
         <FlatList
           data={data?.convs ?? []}
           keyExtractor={(c) => c.trade_id}
-          ListEmptyComponent={<Empty>{t('chat.empty')}</Empty>}
+          ListEmptyComponent={<EmptyChats text={t('chat.empty')} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} colors={[theme.primary]} />}
-          ItemSeparatorComponent={() => <View style={{ height: 0.5, backgroundColor: theme.border, marginStart: 76 }} />}
-          style={{ backgroundColor: theme.surface }}
-          renderItem={({ item: c }) => {
+          ItemSeparatorComponent={Separator}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+          renderItem={({ item: c, index }) => {
             const tr = data?.trades[c.trade_id];
             if (!tr) return null;
             const other = data?.people[tr.owner_id === me.id ? tr.taker_id : tr.owner_id];
@@ -78,37 +81,44 @@ export default function ChatListScreen() {
               ? t(`system.${c.last_system_event}`, { owner: tr.owner_id === me.id ? t('common.you') : other?.full_name, taker: tr.taker_id === me.id ? t('common.you') : other?.full_name })
               : c.last_type ? `${c.last_sender_id === me.id ? `${t('common.you')}: ` : ''}${preview({ type: c.last_type, body: c.last_body }, t)}` : '';
             const dir = textDir(c.last_body ?? '') ?? (isRTL() ? 'rtl' : 'ltr');
+            const unread = c.unread > 0;
             return (
-              <Pressable
-                onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.trade_id } })}
-                accessibilityRole="button"
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed ? theme.surface2 : theme.surface })}
-              >
-                <View>
-                  <Avatar name={other?.full_name ?? '?'} size={48} />
-                  <View
-                    accessibilityLabel={t(`tradeStatus.${tr.status}`)}
-                    style={{ position: 'absolute', bottom: 0, end: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: STATUS_DOT[tr.status], borderWidth: 2, borderColor: theme.surface }}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-                      <AppText variant="label" numberOfLines={1} style={{ fontSize: 16, flexShrink: 1 }}>{other?.full_name}</AppText>
-                      {other && <VerifiedMark status={other.status} />}
-                    </View>
-                    <Num style={{ fontSize: 12, color: c.unread ? theme.success : theme.muted, fontWeight: c.unread ? '700' : '400' }}>{timeLabel(c.last_at)}</Num>
+              <FadeIn delay={Math.min(index, 10) * 45}>
+                <Pressable
+                  onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.trade_id } })}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.row,
+                    { backgroundColor: unread ? theme.primarySoft : theme.surface, borderColor: unread ? theme.primary + '40' : theme.border },
+                    pressed && { transform: [{ scale: 0.985 }] },
+                  ]}
+                >
+                  <View>
+                    <Avatar name={other?.full_name ?? '?'} size={52} />
+                    <View
+                      accessibilityLabel={t(`tradeStatus.${tr.status}`)}
+                      style={{ position: 'absolute', bottom: 0, end: 0, width: 15, height: 15, borderRadius: 8, backgroundColor: STATUS_DOT[tr.status], borderWidth: 2.5, borderColor: unread ? theme.primarySoft : theme.surface }}
+                    />
                   </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <Text numberOfLines={1} style={{ flex: 1, color: theme.muted, fontSize: 14, writingDirection: dir, textAlign: (dir === 'rtl') === isRTL() ? 'left' : 'right' }}>{last}</Text>
-                    {c.unread > 0 && (
-                      <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: theme.success, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                        <Num style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{c.unread > 99 ? '99+' : c.unread}</Num>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+                        <AppText variant="label" numberOfLines={1} style={{ fontSize: 16, fontWeight: unread ? '800' : '700', flexShrink: 1 }}>{other?.full_name}</AppText>
+                        {other && <VerifiedMark status={other.status} />}
                       </View>
-                    )}
+                      <Num style={{ fontSize: 12, color: unread ? theme.link : theme.muted, fontWeight: unread ? '800' : '400' }}>{timeLabel(c.last_at)}</Num>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <Text numberOfLines={1} style={{ flex: 1, color: unread ? theme.foreground : theme.muted, fontWeight: unread ? '600' : '400', fontSize: 14, writingDirection: dir, textAlign: (dir === 'rtl') === isRTL() ? 'left' : 'right' }}>{last}</Text>
+                      {unread && (
+                        <View style={[styles.unread, { backgroundColor: theme.primary }]}>
+                          <Num style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{c.unread > 99 ? '99+' : c.unread}</Num>
+                        </View>
+                      )}
+                    </View>
                   </View>
-                </View>
-              </Pressable>
+                </Pressable>
+              </FadeIn>
             );
           }}
         />
@@ -116,3 +126,29 @@ export default function ChatListScreen() {
     </Screen>
   );
 }
+
+const Separator = () => <View style={{ height: 10 }} />;
+
+/** لا محادثات بعد: فقاعتان تطفوان */
+function EmptyChats({ text }: { text: string }) {
+  const theme = useTheme();
+  const float = useLoop(1800);
+  return (
+    <FadeIn delay={120} style={{ alignItems: 'center', paddingVertical: 48, gap: 14 }}>
+      <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -8] }) }] }}>
+        <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="chatbubbles-outline" size={38} color={theme.link} />
+        </View>
+      </Animated.View>
+      <AppText color={theme.muted} style={{ textAlign: 'center' }}>{text}</AppText>
+    </FadeIn>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1,
+    shadowColor: '#0e231b', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
+  },
+  unread: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+});
