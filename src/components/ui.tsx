@@ -105,7 +105,7 @@ export function Field({ label, hint, error, invalid, ltr, style, value, icon, se
       <View
         style={[
           styles.inputBox,
-          { backgroundColor: focused ? theme.surface : theme.surface2, borderColor: bad ? theme.danger : focused ? theme.primary : theme.border, borderWidth: focused || bad ? 2 : 1 },
+          { backgroundColor: focused ? theme.surface : theme.surface2, borderColor: bad ? theme.danger : focused ? theme.primary : theme.border, borderWidth: 1.5 },
           focused && { shadowColor: theme.primary, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
         ]}
       >

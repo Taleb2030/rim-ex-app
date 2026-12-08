@@ -2,7 +2,7 @@
 // الشعار المتحرك داخل قرص مضيء بهالة نابضة، ثم بطاقة النموذج تصعد وحقولها تظهر بالتتابع.
 // كل الحركة تتوقف عند "تقليل الحركة" في إعدادات الجهاز.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -61,6 +61,31 @@ function useRise(delay: number, distance = 36) {
 
 const DISC = 132;
 
+/**
+ * التمرير مع لوحة المفاتيح. على iPhone نترك النظام نفسه يرفع الحقل النشط (automaticallyAdjustKeyboardInsets):
+ * أنعم وأثبت، ولا يتعارك مع شريط الاقتراحات/التعبئة التلقائية فيقفز. على Android نستخدم KeyboardAwareScrollView.
+ */
+function FormScroll({ children }: { children: ReactNode }) {
+  if (Platform.OS === 'ios') {
+    return (
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        showsVerticalScrollIndicator={false}
+      >
+        {children}
+      </ScrollView>
+    );
+  }
+  return (
+    <KeyboardAwareScrollView bottomOffset={28} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      {children}
+    </KeyboardAwareScrollView>
+  );
+}
+
 
 export function AuthShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
@@ -86,12 +111,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <Glyph text="UM" top="88%" start="70%" size={26} duration={4800} delay={500} />
 
       <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAwareScrollView
-          bottomOffset={28}
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+        <FormScroll>
             <View style={styles.top}><ThemeButton /><LanguageButton /></View>
 
             <Animated.View style={[styles.brand, hero]}>
@@ -123,7 +143,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                 </View>
               ))}
             </Animated.View>
-        </KeyboardAwareScrollView>
+        </FormScroll>
       </SafeAreaView>
     </View>
   );
