@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "حوّلي",
+    "name": "Rim-ex",
     "slug": "hawwili",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,7 +19,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0F766E",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -70,7 +70,19 @@
       [
         "expo-notifications",
         {
-          "color": "#0F766E"
+          "color": "#00A06F"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "backgroundColor": "#0d1918"
+          }
         }
       ]
     ],
@@ -90,6 +102,11 @@
         "projectId": "660c31d7-e482-4fee-bde0-95c5fd951aab"
       }
     },
-    "owner": "talebmauri"
+    "owner": "talebmauri",
+    "locales": {
+      "ar": "./locales/ar.json",
+      "en": "./locales/en.json",
+      "fr": "./locales/fr.json"
+    }
   }
 }

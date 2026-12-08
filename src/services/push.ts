@@ -39,7 +39,7 @@ export async function pushState(): Promise<PushState> {
 async function ensureChannel() {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync('default', {
-    name: 'Hawwili',
+    name: 'Rim-ex',
     // eslint-disable-next-line import/namespace -- مُصدَّر عبر export * ولا يتتبعه eslint
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 200, 120, 200],

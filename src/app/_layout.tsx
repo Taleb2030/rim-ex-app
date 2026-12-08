@@ -1,5 +1,5 @@
 // الجذر: اللغة والاتجاه + الجلسة + توجيه المسجَّل وغير المسجَّل
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { LocaleProvider, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -14,6 +14,7 @@ import { ConfigMissingScreen } from '@/components/ConfigMissingScreen';
 import { missingConfig } from '@/lib/supabase';
 import { AppDataProvider } from '@/hooks/AppData';
 import { NotificationRouter } from '@/components/NotificationRouter';
+import { Intro } from '@/components/Intro';
 import { useTranslation } from 'react-i18next';
 
 function Gate() {
@@ -59,8 +60,10 @@ export default function RootLayout() {
   const theme = useTheme();
   useTranslation(); // يعيد الرسم عند تغيير اللغة
   const dir = isRTL() ? 'rtl' : 'ltr';
+  const [intro, setIntro] = useState(true); // مقدمة الشعار المتحرك عند فتح التطبيق
+  const endIntro = useCallback(() => setIntro(false), []);
   useEffect(() => { ensureDirection(); }, []);
-  if (missingConfig) return <ConfigMissingScreen />;
+  if (missingConfig) return <><ConfigMissingScreen />{intro && <Intro onDone={endIntro} />}</>;
   // الاتجاه على الجذر: يقلب الصفوف والهوامش (start/end) والتبويبات والترويسات فوراً، حتى داخل Expo Go
   return (
     <LocaleProvider direction={dir}>
@@ -71,6 +74,7 @@ export default function RootLayout() {
         <AuthProvider>
           <Gate />
         </AuthProvider>
+        {intro && <Intro onDone={endIntro} />}
       </KeyboardProvider>
     </SafeAreaProvider>
     </View>
