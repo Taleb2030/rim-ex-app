@@ -3,7 +3,6 @@
 // ثم إعدادات بأسلوب قوائم iPhone (أيقونة ملوّنة + عنوان + عنصر تحكم)، كلها تظهر بالتتابع.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,13 +10,12 @@ import { useTranslation } from 'react-i18next';
 import { useAuth, useMe } from '@/auth/AuthProvider';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { FadeIn } from '@/components/FadeIn';
+import { ProfileHeader } from '@/components/ProfileHeader';
 import { Screen } from '@/components/Screen';
 import { AppText, Button, ErrorBox, LanguageButton, Notice, Num, Segmented, Sheet } from '@/components/ui';
 import { useAction } from '@/hooks/useAsync';
 import { rpc } from '@/lib/api';
 import { enablePush, openSettingsForPush, pushState, turnOffPush, type PushState } from '@/services/push';
-import { fmtDate, fmtNumber } from '@/lib/format';
-import { useCountUp } from '@/lib/motion';
 import { supabase } from '@/lib/supabase';
 import { radius, useTheme } from '@/lib/theme';
 import { isRTL } from '@/i18n';
@@ -26,6 +24,7 @@ import { getThemePref, setThemePref, type ThemePref } from '@/lib/appearance';
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const me = useMe();
   const [themePref, setThemePrefState] = useState<ThemePref>(getThemePref);
   const { signOut, refreshProfile } = useAuth();
   const [push, setPush] = useState<PushState | null>(null);
@@ -49,7 +48,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen title={t('profile.title')}>
-      <FadeIn><ProfileHero /></FadeIn>
+      <FadeIn><ProfileHeader profile={me} variant="me" /></FadeIn>
       <FadeIn delay={90}><VerificationCard /></FadeIn>
 
       <FadeIn delay={180} style={{ gap: 8 }}>
@@ -111,64 +110,6 @@ export default function ProfileScreen() {
         <ChangePasswordForm onDone={() => { setPasswordOpen(false); setPasswordDone(true); }} />
       </Sheet>
     </Screen>
-  );
-}
-
-/** الرأس الزمردي: الصورة بحلقة بيضاء وشارة التوثيق، الاسم، وثلاث إحصاءات */
-function ProfileHero() {
-  const { t, i18n } = useTranslation();
-  const theme = useTheme();
-  const me = useMe();
-  const trades = useCountUp(me.completed_trades);
-  const rating = useCountUp(me.rating_count > 0 ? Number(me.rating_avg) : null);
-  const letter = (me.full_name.trim()[0] ?? '?').toUpperCase();
-  const colors = theme.dark ? (['#0a5238', '#073a28'] as const) : (['#076f49', '#04452f'] as const);
-
-  return (
-    <View style={styles.heroShadow}>
-      <View style={styles.hero}>
-        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View>
-            <View style={styles.avatarRing}>
-              <LinearGradient colors={['#ffe07a', '#f2b526']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 36 }]} />
-              <Text style={styles.avatarLetter}>{letter}</Text>
-            </View>
-            {me.status === 'verified' && (
-              <View style={[styles.verifiedDot, { borderColor: colors[0] }]}>
-                <Ionicons name="checkmark" size={13} color="#ffffff" />
-              </View>
-            )}
-          </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={styles.name} numberOfLines={2}>{me.full_name}</Text>
-            <Num style={{ color: '#ffffff', fontSize: 14, opacity: 0.95 }}>@{me.username}</Num>
-          </View>
-        </View>
-
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
-          <Stat icon="star" label={t('profile.rating')}>
-            {rating == null ? t('profile.newMember') : fmtNumber(rating, 1)}
-          </Stat>
-          <Stat icon="swap-horizontal" label={t('profile.trades')}>
-            {fmtNumber(Math.round(trades ?? 0), 0)}
-          </Stat>
-          <Stat icon="calendar-outline" label={t('profile.memberSince')}>
-            {fmtDate(me.created_at, i18n.language)}
-          </Stat>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function Stat({ icon, label, children }: { icon: keyof typeof Ionicons.glyphMap; label: string; children: ReactNode }) {
-  return (
-    <View style={styles.stat}>
-      <Ionicons name={icon} size={16} color="#ffe07a" />
-      <Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '800', textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{children}</Text>
-      <Text style={{ color: '#ffffff', fontSize: 11, textAlign: 'center' }} numberOfLines={2}>{label}</Text>
-    </View>
   );
 }
 
@@ -252,20 +193,6 @@ function SettingRow({ icon, color, label, labelColor, children, below, onPress, 
 
 const styles = StyleSheet.create({
   heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
-  hero: { borderRadius: radius.xl, padding: 18, overflow: 'hidden' },
-  avatarRing: {
-    width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)',
-  },
-  avatarLetter: { color: '#0a5c3e', fontSize: 30, fontWeight: '800' },
-  verifiedDot: {
-    position: 'absolute', bottom: -2, end: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: '#02679f',
-    alignItems: 'center', justifyContent: 'center', borderWidth: 2.5,
-  },
-  name: { color: '#ffffff', fontSize: 22, fontWeight: '800' },
-  stat: {
-    flex: 1, alignItems: 'center', gap: 3, paddingVertical: 12, paddingHorizontal: 6, borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
-  },
   verify: { borderRadius: radius.lg, padding: 14, gap: 12, borderWidth: 1 },
   verifyIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   group: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },

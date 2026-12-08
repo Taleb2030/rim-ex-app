@@ -1,14 +1,18 @@
 // الملف العام لمستخدم آخر (02 §7): بدون رقم واتساب
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Animated, ScrollView, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { OFFER_SELECT, OfferCard, StartTradeSheet, type OfferWithOwner } from '@/components/offers';
-import { AppText, Avatar, Card, Empty, ErrorBox, InfoRow, Loading, Num, Stars, VerifiedMark } from '@/components/ui';
+import { AppText, Empty, ErrorBox, Loading, Num } from '@/components/ui';
+import { FadeIn } from '@/components/FadeIn';
+import { ProfileHeader } from '@/components/ProfileHeader';
+import { useLoop } from '@/lib/motion';
 import { useDebouncedRealtime } from '@/hooks/AppData';
 import { useAsync } from '@/hooks/useAsync';
 import { must } from '@/lib/api';
-import { fmtDate, fmtNumber } from '@/lib/format';
+import { fmtNumber } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import type { Profile } from '@/lib/types';
@@ -16,7 +20,7 @@ import type { Profile } from '@/lib/types';
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = id ?? '';
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const theme = useTheme();
   const [selected, setSelected] = useState<OfferWithOwner | null>(null);
 
@@ -34,27 +38,18 @@ export default function PublicProfileScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Stack.Screen options={{ title: profile?.full_name ?? '' }} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 32, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <ErrorBox error={error} onRetry={reload} />
         {loading && !data ? <Loading /> : !profile ? <Empty>{t('common.notFound')}</Empty> : (
           <>
-            <Card style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 }}>
-                <Avatar name={profile.full_name} size={64} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <AppText variant="heading" style={{ flexShrink: 1 }}>{profile.full_name}</AppText>
-                    <VerifiedMark status={profile.status} />
-                  </View>
-                  <Num style={{ color: theme.muted, fontSize: 14 }}>@{profile.username}</Num>
-                </View>
+            <FadeIn><ProfileHeader profile={profile} /></FadeIn>
+            <FadeIn delay={100} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              <AppText variant="heading" style={{ flexShrink: 1 }}>{t('profile.openOffers')}</AppText>
+              <View style={{ backgroundColor: theme.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+                <Num style={{ color: theme.link, fontWeight: '800', fontSize: 13 }}>{fmtNumber(data.offers.length, 0)}</Num>
               </View>
-              <InfoRow label={t('profile.rating')}><Stars avg={profile.rating_avg} count={profile.rating_count} /></InfoRow>
-              <InfoRow label={t('profile.trades')}><Num style={{ color: theme.foreground, fontWeight: '600' }}>{fmtNumber(profile.completed_trades, 0)}</Num></InfoRow>
-              <InfoRow label={t('profile.memberSince')} last><Num style={{ color: theme.foreground, fontWeight: '600' }}>{fmtDate(profile.created_at, i18n.language)}</Num></InfoRow>
-            </Card>
-            <AppText variant="heading">{t('profile.openOffers')}</AppText>
-            {data.offers.length === 0 ? <Empty>{t('profile.noOpenOffers')}</Empty> : (
+            </FadeIn>
+            {data.offers.length === 0 ? <EmptyOffers text={t('profile.noOpenOffers')} /> : (
               <View style={{ gap: 12 }}>{data.offers.map((o, i) => <OfferCard key={o.id} offer={o} index={i} onOpen={setSelected} />)}</View>
             )}
           </>
@@ -62,5 +57,21 @@ export default function PublicProfileScreen() {
       </ScrollView>
       <StartTradeSheet offer={selected} onClose={() => setSelected(null)} onTaken={reload} />
     </View>
+  );
+}
+
+/** لا عروض مفتوحة: أيقونة تطفو */
+function EmptyOffers({ text }: { text: string }) {
+  const theme = useTheme();
+  const float = useLoop(1800);
+  return (
+    <FadeIn delay={160} style={{ alignItems: 'center', paddingVertical: 32, gap: 12 }}>
+      <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -8] }) }] }}>
+        <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="pricetags-outline" size={32} color={theme.link} />
+        </View>
+      </Animated.View>
+      <AppText color={theme.muted} style={{ textAlign: 'center' }}>{text}</AppText>
+    </FadeIn>
   );
 }
