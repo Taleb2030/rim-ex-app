@@ -285,7 +285,11 @@
     "unverifiedTitle": "وثّق حسابك",
     "rejectedTitle": "رُفض طلب التوثيق",
     "newMember": "جديد",
-    "version": "الإصدار {{version}}"
+    "version": "الإصدار {{version}}",
+    "notificationsHint": "الرسائل والصفقات والعروض الجديدة",
+    "passwordHint": "حافظ على أمان حسابك",
+    "signOutConfirm": "تسجيل الخروج من هذا الجهاز؟",
+    "madeFor": "صُنع للطلاب الموريتانيين في روسيا"
   },
   "verify": {
     "title": "توثيق الحساب",

@@ -285,7 +285,11 @@
     "unverifiedTitle": "Verify your account",
     "rejectedTitle": "Verification was rejected",
     "newMember": "New",
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "notificationsHint": "Messages, trades and new offers",
+    "passwordHint": "Keep your account secure",
+    "signOutConfirm": "Sign out of this device?",
+    "madeFor": "Made for Mauritanian students in Russia"
   },
   "verify": {
     "title": "Verify your account",
