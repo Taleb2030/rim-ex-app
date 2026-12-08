@@ -1,8 +1,8 @@
 // إطار شاشات الدخول والتسجيل: خلفية زمردية حية (توهجات ذهبية تنجرف ورموز ₽ / UM تطفو)،
 // الشعار المتحرك داخل قرص مضيء بهالة نابضة، ثم بطاقة النموذج تصعد وحقولها تظهر بالتتابع.
 // كل الحركة تتوقف عند "تقليل الحركة" في إعدادات الجهاز.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Keyboard, LayoutAnimation, Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -61,31 +61,6 @@ function useRise(delay: number, distance = 36) {
 
 const DISC = 132;
 
-/**
- * هل لوحة المفاتيح ظاهرة؟ ننتقل بنعومة فقط عند تغيّر فعلي بين مفتوحة/مغلقة.
- * الانتقال بين الحقول (خاصة كلمة المرور واقتراحات iOS) يطلق أحداث إخفاء/إظهار وتغيّر ارتفاع،
- * فنؤخر الإغلاق قليلاً ونتجاهل الأحداث المكررة حتى لا تقفز الشاشة أثناء الكتابة.
- */
-function useKeyboardOpen() {
-  const [open, setOpen] = useState(false);
-  const current = useRef(false);
-  useEffect(() => {
-    let hideTimer: ReturnType<typeof setTimeout> | undefined;
-    const set = (next: boolean) => {
-      if (current.current === next) return;
-      current.current = next;
-      LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
-      setOpen(next);
-    };
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => { clearTimeout(hideTimer); set(true); });
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => {
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => set(false), 250);
-    });
-    return () => { clearTimeout(hideTimer); show.remove(); hide.remove(); };
-  }, []);
-  return open;
-}
 
 export function AuthShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
@@ -94,9 +69,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const hero = useRise(base, 20);
   const card = useRise(base + 220);
   const trust = useRise(base + 650, 16);
-  // أثناء الكتابة: يصغر الشعار ويختفي الشعار الفرعي والشارات، فيبقى النموذج والحقل النشط ظاهرين فوق لوحة المفاتيح
-  const compact = useKeyboardOpen();
-  const disc = compact ? 76 : DISC;
   const bg = theme.dark ? (['#0a5238', '#062a1d', '#0b1712'] as const) : (['#0a8558', '#076f49', '#05462f'] as const);
 
   return (
@@ -116,22 +88,22 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAwareScrollView
           bottomOffset={28}
-          contentContainerStyle={[styles.scroll, compact && { justifyContent: 'flex-start', gap: 14 }]}
+          contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
             <View style={styles.top}><ThemeButton /><LanguageButton /></View>
 
             <Animated.View style={[styles.brand, hero]}>
-              <View style={[styles.discWrap, { width: disc, height: disc, marginBottom: compact ? 4 : 10 }]}>
-                {!compact && <Halo size={DISC} delay={base + 900} />}
-                {!compact && <Halo size={DISC} delay={base + 2100} />}
-                <View style={[styles.disc, { width: disc, height: disc, borderRadius: disc / 2, backgroundColor: theme.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.96)' }]}>
-                  <AnimatedLogo size={Math.round(disc * 0.85)} delay={base} />
+              <View style={styles.discWrap}>
+                <Halo size={DISC} delay={base + 900} />
+                <Halo size={DISC} delay={base + 2100} />
+                <View style={[styles.disc, { backgroundColor: theme.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.96)' }]}>
+                  <AnimatedLogo size={112} delay={base} />
                 </View>
               </View>
-              <Text style={[styles.title, compact && { fontSize: 24 }]} accessibilityRole="header">{t('app.name')}</Text>
-              {!compact && <Text style={styles.tagline}>{t('app.tagline')}</Text>}
+              <Text style={styles.title} accessibilityRole="header">{t('app.name')}</Text>
+              <Text style={styles.tagline}>{t('app.tagline')}</Text>
             </Animated.View>
 
             <Animated.View style={[styles.card, { backgroundColor: theme.surface }, card]}>
@@ -139,7 +111,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               <Stagger start={base + 380}>{children}</Stagger>
             </Animated.View>
 
-            {!compact && <Animated.View style={[styles.trustRow, trust]}>
+            <Animated.View style={[styles.trustRow, trust]}>
               {([
                 ['shield-checkmark', 'auth.trustVerified'],
                 ['chatbubbles', 'auth.trustChat'],
@@ -150,7 +122,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                   <AppText variant="small" color="#ffffff" style={{ fontWeight: '600' }}>{t(key)}</AppText>
                 </View>
               ))}
-            </Animated.View>}
+            </Animated.View>
         </KeyboardAwareScrollView>
       </SafeAreaView>
     </View>
@@ -158,10 +130,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, padding: 20, gap: 22, justifyContent: 'center', maxWidth: 480, width: '100%', alignSelf: 'center' },
+  scroll: { flexGrow: 1, padding: 20, paddingBottom: 32, gap: 22, justifyContent: 'flex-start', maxWidth: 480, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   brand: { alignItems: 'center', gap: 4 },
-  discWrap: { alignItems: 'center', justifyContent: 'center' },
+  discWrap: { width: DISC, height: DISC, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   disc: {
     width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
