@@ -167,7 +167,11 @@
     "youGive": "Vous envoyez",
     "youGet": "Vous recevez",
     "published": "Offre publiée, et les utilisateurs ont été notifiés.",
-    "updated": "Modifications enregistrées."
+    "updated": "Modifications enregistrées.",
+    "subtitle": "Publiez votre taux, discutez et échangez en sécurité.",
+    "openOffers": "Offres ouvertes",
+    "activeTrades": "Échanges en cours",
+    "you": "Vous"
   },
   "offerForm": {
     "titleNew": "Nouvelle offre",

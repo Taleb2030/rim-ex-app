@@ -167,7 +167,11 @@
     "youGive": "You send",
     "youGet": "You receive",
     "published": "Offer posted, and users were notified.",
-    "updated": "Changes saved."
+    "updated": "Changes saved.",
+    "subtitle": "Post your rate, chat, and swap safely.",
+    "openOffers": "Open offers",
+    "activeTrades": "Active trades",
+    "you": "You"
   },
   "offerForm": {
     "titleNew": "New offer",
