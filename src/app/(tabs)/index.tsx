@@ -11,8 +11,7 @@ import { Screen } from '@/components/Screen';
 import { AppText, ErrorBox, LanguageButton, Loading, Num, Segmented } from '@/components/ui';
 import { FadeIn } from '@/components/FadeIn';
 import { useMe } from '@/auth/AuthProvider';
-import { useAppData, useDebouncedRealtime } from '@/hooks/AppData';
-import { canTrade } from '@/lib/canTrade';
+import { useDebouncedRealtime } from '@/hooks/AppData';
 import { useAsync } from '@/hooks/useAsync';
 import { must } from '@/lib/api';
 import { fmtNumber } from '@/lib/format';
@@ -105,7 +104,6 @@ export default function HomeScreen() {
       <Animated.View style={[heroIn, parallax]}>
         <Hero tab={tab} onChoose={choose} stats={stats} />
       </Animated.View>
-      <QuickActions />
       <FadeIn delay={260} style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <AppText variant="heading" style={{ flexShrink: 1 }}>{t('home.offersTitle')}</AppText>
@@ -191,7 +189,6 @@ function Hero({ tab, onChoose, stats }: { tab: Currency; onChoose: (c: Currency)
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 }}>
           <AppText variant="label" color="#ffffff" style={{ flex: 1 }}>{t('home.bestNow')}</AppText>
-          <LivePill />
         </View>
 
         <View>
@@ -211,74 +208,6 @@ function Hero({ tab, onChoose, stats }: { tab: Currency; onChoose: (c: Currency)
         </View>
       </View>
     </View>
-  );
-}
-
-/** "مباشر" بنقطة تنبض: القائمة تتحدّث فورياً */
-function LivePill() {
-  const { t } = useTranslation();
-  const pulse = useLoop(900);
-  return (
-    <View style={styles.live}>
-      <View style={{ width: 8, height: 8, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={{ position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: '#7af0c1', opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] }) }] }} />
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#7af0c1' }} />
-      </View>
-      <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>{t('home.live')}</Text>
-    </View>
-  );
-}
-
-/** اختصاران: أضف عرضاً + صفقاتي (مع عدد النشطة) */
-function QuickActions() {
-  const { t } = useTranslation();
-  const me = useMe();
-  const { activeTrades } = useAppData();
-  const verified = canTrade(me);
-  return (
-    <View style={{ flexDirection: 'row', gap: 12 }}>
-      <FadeIn delay={120} style={{ flex: 1 }}>
-        <ActionCard
-          icon="add" gradient={['#ffe07a', '#f2b526']} iconColor="#0a5c3e"
-          title={t('home.quickPost')} subtitle={verified ? t('home.quickPostSub') : t('home.quickVerifySub')}
-          onPress={() => router.push(verified ? '/offer' : '/verify')}
-        />
-      </FadeIn>
-      <FadeIn delay={190} style={{ flex: 1 }}>
-        <ActionCard
-          icon="swap-vertical" gradient={['#13a06c', '#066b46']} iconColor="#ffffff"
-          title={t('home.quickTrades')} subtitle={t('home.quickTradesSub', { count: activeTrades })} badge={activeTrades}
-          onPress={() => router.push('/trade')}
-        />
-      </FadeIn>
-    </View>
-  );
-}
-
-function ActionCard({ icon, gradient, iconColor, title, subtitle, onPress, badge = 0 }: {
-  icon: keyof typeof Ionicons.glyphMap; gradient: readonly [string, string]; iconColor: string; title: string; subtitle: string; onPress: () => void; badge?: number;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.action, { backgroundColor: theme.surface, borderColor: theme.border, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
-    >
-      <View style={styles.actionIcon}>
-        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} />
-        <Ionicons name={icon} size={22} color={iconColor} />
-        {badge > 0 && (
-          <View style={[styles.badge, { backgroundColor: theme.danger, borderColor: theme.surface }]}>
-            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{badge > 9 ? '9+' : badge}</Text>
-          </View>
-        )}
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="label" numberOfLines={1}>{title}</AppText>
-        <AppText variant="small" color={theme.muted} numberOfLines={1}>{subtitle}</AppText>
-      </View>
-    </Pressable>
   );
 }
 
@@ -325,7 +254,6 @@ function RateTile({ active, onPress, title, subtitle, rate, count }: { active: b
 const styles = StyleSheet.create({
   heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.3, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
   hero: { borderRadius: radius.xl, padding: 16, overflow: 'hidden' },
-  live: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' },
   tile: { flex: 1, gap: 2, borderRadius: radius.lg, padding: 12, minHeight: 128 },
   tileActive: { backgroundColor: '#ffffff', shadowColor: '#022b1c', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   tileIdle: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
@@ -333,10 +261,4 @@ const styles = StyleSheet.create({
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)',
     shadowColor: '#022b1c', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6,
   },
-  action: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#0e231b', shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2,
-  },
-  actionIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: -5, end: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
 });

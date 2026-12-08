@@ -131,12 +131,6 @@
     "greetMorning": "Good morning",
     "greetAfternoon": "Good afternoon",
     "greetEvening": "Good evening",
-    "live": "Live",
-    "quickPost": "Post an offer",
-    "quickPostSub": "Set your own rate",
-    "quickVerifySub": "Verify first",
-    "quickTrades": "My trades",
-    "quickTradesSub": "{{count}} active",
     "offersTitle": "Available offers",
     "swap": "Switch direction"
   },

@@ -131,12 +131,6 @@
     "greetMorning": "Bonjour",
     "greetAfternoon": "Bon après-midi",
     "greetEvening": "Bonsoir",
-    "live": "En direct",
-    "quickPost": "Publier une offre",
-    "quickPostSub": "Fixez votre taux",
-    "quickVerifySub": "Vérifiez d'abord",
-    "quickTrades": "Mes échanges",
-    "quickTradesSub": "{{count}} en cours",
     "offersTitle": "Offres disponibles",
     "swap": "Inverser le sens"
   },
