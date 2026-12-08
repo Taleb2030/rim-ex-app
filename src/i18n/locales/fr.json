@@ -269,7 +269,15 @@
     "appearance": "Apparence",
     "themeAuto": "Auto",
     "themeLight": "Clair",
-    "themeDark": "Sombre"
+    "themeDark": "Sombre",
+    "account": "Compte",
+    "verifiedTitle": "Votre compte est vérifié",
+    "verifiedText": "Vous pouvez publier des offres et lancer des échanges.",
+    "pendingTitle": "Votre demande est en cours d’examen",
+    "unverifiedTitle": "Vérifiez votre compte",
+    "rejectedTitle": "La vérification a été refusée",
+    "newMember": "Nouveau",
+    "version": "Version {{version}}"
   },
   "verify": {
     "title": "Vérifier votre compte",

@@ -269,7 +269,15 @@
     "appearance": "المظهر",
     "themeAuto": "تلقائي",
     "themeLight": "فاتح",
-    "themeDark": "داكن"
+    "themeDark": "داكن",
+    "account": "الحساب",
+    "verifiedTitle": "حسابك موثّق",
+    "verifiedText": "يمكنك نشر العروض وبدء الصفقات.",
+    "pendingTitle": "طلبك قيد المراجعة",
+    "unverifiedTitle": "وثّق حسابك",
+    "rejectedTitle": "رُفض طلب التوثيق",
+    "newMember": "جديد",
+    "version": "الإصدار {{version}}"
   },
   "verify": {
     "title": "توثيق الحساب",

@@ -269,7 +269,15 @@
     "appearance": "Appearance",
     "themeAuto": "Automatic",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "account": "Account",
+    "verifiedTitle": "Your account is verified",
+    "verifiedText": "You can post offers and start trades.",
+    "pendingTitle": "Your request is under review",
+    "unverifiedTitle": "Verify your account",
+    "rejectedTitle": "Verification was rejected",
+    "newMember": "New",
+    "version": "Version {{version}}"
   },
   "verify": {
     "title": "Verify your account",
