@@ -194,7 +194,11 @@
     "publish": "Post",
     "save": "Save changes",
     "alreadyTraded": "{{amount}} was already traded, so the amount must be larger than that.",
-    "notEditable": "An offer can only be edited while it's open."
+    "notEditable": "An offer can only be edited while it's open.",
+    "preview": "Your offer preview",
+    "youGive": "You give",
+    "youGet": "You get",
+    "iHave": "I have {{currency}}"
   },
   "chat": {
     "title": "Chat",

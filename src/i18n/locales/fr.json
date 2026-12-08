@@ -194,7 +194,11 @@
     "publish": "Publier",
     "save": "Enregistrer",
     "alreadyTraded": "{{amount}} a déjà été échangé : le montant doit être supérieur.",
-    "notEditable": "Une offre ne peut être modifiée que si elle est ouverte."
+    "notEditable": "Une offre ne peut être modifiée que si elle est ouverte.",
+    "preview": "Aperçu de votre offre",
+    "youGive": "Vous donnez",
+    "youGet": "Vous recevez",
+    "iHave": "J'ai : {{currency}}"
   },
   "chat": {
     "title": "Discussions",

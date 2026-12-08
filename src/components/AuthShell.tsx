@@ -2,8 +2,7 @@
 // الشعار المتحرك داخل قرص مضيء بهالة نابضة، ثم بطاقة النموذج تصعد وحقولها تظهر بالتتابع.
 // كل الحركة تتوقف عند "تقليل الحركة" في إعدادات الجهاز.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { AppText, LanguageButton, ThemeButton } from '@/components/ui';
 import { Stagger } from '@/components/FadeIn';
+import { FormScroll } from '@/components/FormScroll';
 import { AnimatedLogo, introDelay } from '@/components/Intro';
 import { useReducedMotion } from '@/lib/motion';
 import { Glyph, Orb } from '@/components/Ambient';
@@ -61,29 +61,6 @@ function useRise(delay: number, distance = 36) {
 
 const DISC = 132;
 
-/**
- * التمرير مع لوحة المفاتيح. على iPhone نترك النظام نفسه يرفع الحقل النشط (automaticallyAdjustKeyboardInsets):
- * أنعم وأثبت، ولا يتعارك مع شريط الاقتراحات/التعبئة التلقائية فيقفز. على Android نستخدم KeyboardAwareScrollView.
- */
-function FormScroll({ children }: { children: ReactNode }) {
-  if (Platform.OS === 'ios') {
-    return (
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        automaticallyAdjustKeyboardInsets
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {children}
-      </ScrollView>
-    );
-  }
-  return (
-    <KeyboardAwareScrollView bottomOffset={28} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      {children}
-    </KeyboardAwareScrollView>
-  );
-}
 
 
 export function AuthShell({ children }: { children: ReactNode }) {
@@ -111,7 +88,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <Glyph text="UM" top="88%" start="70%" size={26} duration={4800} delay={500} />
 
       <SafeAreaView style={{ flex: 1 }}>
-        <FormScroll>
+        <FormScroll contentContainerStyle={styles.scroll}>
             <View style={styles.top}><ThemeButton /><LanguageButton /></View>
 
             <Animated.View style={[styles.brand, hero]}>
