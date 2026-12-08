@@ -72,7 +72,6 @@ function FormScroll({ children }: { children: ReactNode }) {
         contentContainerStyle={styles.scroll}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
         showsVerticalScrollIndicator={false}
       >
         {children}
@@ -90,7 +89,8 @@ function FormScroll({ children }: { children: ReactNode }) {
 export function AuthShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const [base] = useState(introDelay); // ننتظر انتهاء مقدمة التطبيق إن كانت ما زالت تعمل
+  const [base] = useState(introDelay);
+  // ننتظر انتهاء مقدمة التطبيق إن كانت ما زالت تعمل
   const hero = useRise(base, 20);
   const card = useRise(base + 220);
   const trust = useRise(base + 650, 16);

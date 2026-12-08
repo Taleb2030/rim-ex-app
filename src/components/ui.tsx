@@ -105,8 +105,8 @@ export function Field({ label, hint, error, invalid, ltr, style, value, icon, se
       <View
         style={[
           styles.inputBox,
-          { backgroundColor: focused ? theme.surface : theme.surface2, borderColor: bad ? theme.danger : focused ? theme.primary : theme.border, borderWidth: 1.5 },
-          focused && { shadowColor: theme.primary, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+          // على الحقل النشط نغيّر لون الحد فقط: إضافة ظل/خلفية عند التركيز تجعل iOS يعيد بناء الحاوية فتُغلق لوحة المفاتيح
+          { backgroundColor: theme.surface2, borderColor: bad ? theme.danger : focused ? theme.primary : theme.border, borderWidth: 1.5 },
         ]}
       >
         {icon && <Ionicons name={icon} size={20} color={tint} style={{ marginStart: 12 }} />}
