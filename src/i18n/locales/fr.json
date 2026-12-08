@@ -127,7 +127,18 @@
     "noOpen": "Aucune offre ouverte",
     "forRub": "Pour obtenir des roubles",
     "forUm": "Pour obtenir des ouguiyas",
-    "start": "Démarrer"
+    "start": "Démarrer",
+    "greetMorning": "Bonjour",
+    "greetAfternoon": "Bon après-midi",
+    "greetEvening": "Bonsoir",
+    "live": "En direct",
+    "quickPost": "Publier une offre",
+    "quickPostSub": "Fixez votre taux",
+    "quickVerifySub": "Vérifiez d'abord",
+    "quickTrades": "Mes échanges",
+    "quickTradesSub": "{{count}} en cours",
+    "offersTitle": "Offres disponibles",
+    "swap": "Inverser le sens"
   },
   "startTrade": {
     "verifyFirst": "Vous devez d'abord vérifier votre compte",

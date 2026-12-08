@@ -127,7 +127,18 @@
     "noOpen": "No open offers",
     "forRub": "If you want rubles",
     "forUm": "If you want ouguiya",
-    "start": "Start"
+    "start": "Start",
+    "greetMorning": "Good morning",
+    "greetAfternoon": "Good afternoon",
+    "greetEvening": "Good evening",
+    "live": "Live",
+    "quickPost": "Post an offer",
+    "quickPostSub": "Set your own rate",
+    "quickVerifySub": "Verify first",
+    "quickTrades": "My trades",
+    "quickTradesSub": "{{count}} active",
+    "offersTitle": "Available offers",
+    "swap": "Switch direction"
   },
   "startTrade": {
     "verifyFirst": "You need to verify your account first",

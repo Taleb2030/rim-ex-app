@@ -127,7 +127,18 @@
     "noOpen": "لا عروض مفتوحة",
     "forRub": "لمن يريد الروبل",
     "forUm": "لمن يريد الأوقية",
-    "start": "ابدأ"
+    "start": "ابدأ",
+    "greetMorning": "صباح الخير",
+    "greetAfternoon": "مساء الخير",
+    "greetEvening": "مساء الخير",
+    "live": "مباشر",
+    "quickPost": "أضف عرضاً",
+    "quickPostSub": "حدّد سعرك بنفسك",
+    "quickVerifySub": "وثّق حسابك أولاً",
+    "quickTrades": "صفقاتي",
+    "quickTradesSub": "{{count}} نشطة",
+    "offersTitle": "العروض المتاحة",
+    "swap": "تبديل الاتجاه"
   },
   "startTrade": {
     "verifyFirst": "يجب توثيق حسابك أولاً",

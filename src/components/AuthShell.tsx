@@ -2,7 +2,7 @@
 // الشعار المتحرك داخل قرص مضيء بهالة نابضة، ثم بطاقة النموذج تصعد وحقولها تظهر بالتتابع.
 // كل الحركة تتوقف عند "تقليل الحركة" في إعدادات الجهاز.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type DimensionValue } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -11,55 +11,9 @@ import { useTranslation } from 'react-i18next';
 import { AppText, LanguageButton } from '@/components/ui';
 import { Stagger } from '@/components/FadeIn';
 import { AnimatedLogo, introDelay } from '@/components/Intro';
-import { useLoop, useReducedMotion } from '@/lib/motion';
+import { useReducedMotion } from '@/lib/motion';
+import { Glyph, Orb } from '@/components/Ambient';
 import { radius, useTheme } from '@/lib/theme';
-
-/** توهج دائري ناعم (ثلاث دوائر متراكبة بدل blur) ينجرف ذهاباً وإياباً */
-function Orb({ size, color, top, start, dx, dy, duration, delay = 0 }: {
-  size: number; color: string; top: number; start: number; dx: number; dy: number; duration: number; delay?: number;
-}) {
-  const v = useLoop(duration, delay);
-  const transform = [
-    { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, dx] }) },
-    { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, dy] }) },
-    { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
-  ];
-  return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', top, start, width: size, height: size, transform }}>
-      {[1, 0.72, 0.45].map((k) => (
-        <View
-          key={k}
-          style={{
-            position: 'absolute', width: size * k, height: size * k, borderRadius: size,
-            top: (size - size * k) / 2, start: (size - size * k) / 2, backgroundColor: color, opacity: 0.35,
-          }}
-        />
-      ))}
-    </Animated.View>
-  );
-}
-
-/** رمز عملة يطفو ببطء */
-function Glyph({ text, top, start, size, duration, delay }: { text: string; top: DimensionValue; start: DimensionValue; size: number; duration: number; delay: number }) {
-  const v = useLoop(duration, delay);
-  return (
-    <Animated.Text
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        position: 'absolute', top, start, fontSize: size, fontWeight: '800', color: '#ffffff',
-        opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.1, 0.24] }),
-        transform: [
-          { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) },
-          { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['-6deg', '6deg'] }) },
-        ],
-      }}
-    >
-      {text}
-    </Animated.Text>
-  );
-}
 
 /** هالة تتسع وتتلاشى خلف قرص الشعار */
 function Halo({ size, delay }: { size: number; delay: number }) {
