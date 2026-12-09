@@ -1,0 +1,25 @@
+# Rim-ex iOS release: builds in Expo's cloud and uploads to TestFlight.
+# Runs only when code is pushed to the `release` branch (pushes to `main` just save code).
+# Can also be started by hand:  npx eas-cli workflow:run .eas/workflows/ios-release.yml
+# Going public on the App Store still needs "Submit for Review" in App Store Connect.
+name: iOS release to TestFlight
+
+on:
+  push:
+    branches: ['release']
+
+jobs:
+  build_ios:
+    name: Build iOS (production)
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  submit_ios:
+    name: Upload to TestFlight
+    type: submit
+    needs: [build_ios]
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
