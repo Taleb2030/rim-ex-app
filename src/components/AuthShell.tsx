@@ -1,9 +1,9 @@
-// إطار شاشات الدخول والتسجيل: خلفية زمردية حية (توهجات ذهبية تنجرف ورموز ₽ / UM تطفو)،
-// الشعار المتحرك داخل قرص مضيء بهالة نابضة، ثم بطاقة النموذج تصعد وحقولها تظهر بالتتابع.
+// إطار شاشات الدخول والتسجيل: شريط زمردي هادئ في الأعلى (الشعار والاسم)، ثم ورقة بيضاء
+// تحمل النموذج. حركة خفيفة فقط: الشعار يدور مرة، الورقة تصعد، والحقول تظهر بالتتابع.
 // كل الحركة تتوقف عند "تقليل الحركة" في إعدادات الجهاز.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,43 +13,15 @@ import { Stagger } from '@/components/FadeIn';
 import { FormScroll } from '@/components/FormScroll';
 import { AnimatedLogo, introDelay } from '@/components/Intro';
 import { useReducedMotion } from '@/lib/motion';
-import { Glyph, Orb } from '@/components/Ambient';
 import { radius, useTheme } from '@/lib/theme';
 
-/** هالة تتسع وتتلاشى خلف قرص الشعار */
-function Halo({ size, delay }: { size: number; delay: number }) {
-  const reduced = useReducedMotion();
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (reduced) return;
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 2400, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }),
-      ]),
-    );
-    const timer = setTimeout(() => anim.start(), delay);
-    return () => { clearTimeout(timer); anim.stop(); };
-  }, [v, delay, reduced]);
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: 'rgba(255,224,122,0.9)',
-        opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.7, 0] }),
-        transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.45] }) }],
-      }}
-    />
-  );
-}
-
 /** دخول بنابض: يصعد ويظهر بعد delay */
-function useRise(delay: number, distance = 36) {
+function useRise(delay: number, distance = 24) {
   const reduced = useReducedMotion();
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (reduced) { v.setValue(1); return; }
-    const anim = Animated.sequence([Animated.delay(delay), Animated.spring(v, { toValue: 1, friction: 8, tension: 60, useNativeDriver: true })]);
+    const anim = Animated.sequence([Animated.delay(delay), Animated.spring(v, { toValue: 1, friction: 9, tension: 55, useNativeDriver: true })]);
     anim.start();
     return () => anim.stop();
   }, [v, delay, reduced]);
@@ -59,93 +31,75 @@ function useRise(delay: number, distance = 36) {
   };
 }
 
-const DISC = 132;
-
-
+const DISC = 84;
 
 export function AuthShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const [base] = useState(introDelay);
   // ننتظر انتهاء مقدمة التطبيق إن كانت ما زالت تعمل
-  const hero = useRise(base, 20);
-  const card = useRise(base + 220);
-  const trust = useRise(base + 650, 16);
-  const bg = theme.auth;
+  const brand = useRise(base, 10);
+  const sheet = useRise(base + 160);
 
   return (
-    <View style={{ flex: 1, backgroundColor: bg[2] }}>
+    <View style={{ flex: 1, backgroundColor: theme.surface }}>
       <StatusBar style="light" />
-      <LinearGradient colors={bg} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
-      {/* زخارف الخلفية */}
-      <Orb size={300} color="#ffd45e" top={-90} start={190} dx={-26} dy={22} duration={6500} />
-      <Orb size={340} color="#7af0c1" top={260} start={-170} dx={30} dy={-24} duration={8000} delay={600} />
-      <Orb size={220} color="#ffd45e" top={620} start={240} dx={-18} dy={-30} duration={7200} delay={300} />
-      <Glyph text="₽" top={90} start={34} size={44} duration={4200} delay={0} />
-      <Glyph text="UM" top={170} start="78%" size={30} duration={5200} delay={700} />
-      <Glyph text="⇄" top={300} start="84%" size={34} duration={4600} delay={300} />
-      <Glyph text="₽" top="58%" start="6%" size={28} duration={5600} delay={1100} />
-      <Glyph text="UM" top="88%" start="70%" size={26} duration={4800} delay={500} />
+      {/* عند السحب للأسفل على iPhone يظهر أخضر فوق الشريط بدل فراغ أبيض */}
+      <View style={[styles.overscroll, { backgroundColor: theme.hero[0] }]} />
 
-      <SafeAreaView style={{ flex: 1 }}>
-        <FormScroll contentContainerStyle={styles.scroll}>
-            <View style={styles.top}><ThemeButton /><LanguageButton /></View>
+      <FormScroll contentContainerStyle={styles.scroll}>
+        <LinearGradient colors={theme.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.band, { paddingTop: insets.top + 8 }]}>
+          <View style={styles.top}><ThemeButton /><LanguageButton /></View>
+          <Animated.View style={[styles.brand, brand]}>
+            <View style={[styles.disc, { backgroundColor: theme.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.96)' }]}>
+              <AnimatedLogo size={68} delay={base} />
+            </View>
+            <Text style={styles.title} accessibilityRole="header">{t('app.name')}</Text>
+            <Text style={styles.tagline}>{t('app.tagline')}</Text>
+          </Animated.View>
+        </LinearGradient>
 
-            <Animated.View style={[styles.brand, hero]}>
-              <View style={styles.discWrap}>
-                <Halo size={DISC} delay={base + 900} />
-                <Halo size={DISC} delay={base + 2100} />
-                <View style={[styles.disc, { backgroundColor: theme.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.96)' }]}>
-                  <AnimatedLogo size={112} delay={base} />
-                </View>
+        <Animated.View style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: insets.bottom + 24 }, sheet]}>
+          <View style={styles.form}>
+            <Stagger start={base + 300}>{children}</Stagger>
+          </View>
+
+          <View style={styles.trustRow}>
+            {([
+              ['shield-checkmark-outline', 'auth.trustVerified'],
+              ['chatbubbles-outline', 'auth.trustChat'],
+              ['swap-horizontal-outline', 'auth.trustRates'],
+            ] as const).map(([icon, key]) => (
+              <View key={key} style={styles.trust}>
+                <Ionicons name={icon} size={14} color={theme.muted} />
+                <AppText variant="small" color={theme.muted}>{t(key)}</AppText>
               </View>
-              <Text style={styles.title} accessibilityRole="header">{t('app.name')}</Text>
-              <Text style={styles.tagline}>{t('app.tagline')}</Text>
-            </Animated.View>
-
-            <Animated.View style={[styles.card, { backgroundColor: theme.surface }, card]}>
-              <View style={[styles.cardAccent, { backgroundColor: theme.accent }]} accessible={false} />
-              <Stagger start={base + 380}>{children}</Stagger>
-            </Animated.View>
-
-            <Animated.View style={[styles.trustRow, trust]}>
-              {([
-                ['shield-checkmark', 'auth.trustVerified'],
-                ['chatbubbles', 'auth.trustChat'],
-                ['swap-horizontal', 'auth.trustRates'],
-              ] as const).map(([icon, key]) => (
-                <View key={key} style={styles.chip}>
-                  <Ionicons name={icon} size={15} color="#ffe07a" />
-                  <AppText variant="small" color="#ffffff" style={{ fontWeight: '600' }}>{t(key)}</AppText>
-                </View>
-              ))}
-            </Animated.View>
-        </FormScroll>
-      </SafeAreaView>
+            ))}
+          </View>
+        </Animated.View>
+      </FormScroll>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, padding: 20, paddingBottom: 32, gap: 22, justifyContent: 'flex-start', maxWidth: 480, width: '100%', alignSelf: 'center' },
+  overscroll: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
+  scroll: { flexGrow: 1 },
+  band: { paddingHorizontal: 20, paddingBottom: 48 },
   top: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
-  brand: { alignItems: 'center', gap: 4 },
-  discWrap: { width: DISC, height: DISC, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  brand: { alignItems: 'center', gap: 2, marginTop: 4 },
   disc: {
-    width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
-    shadowColor: '#022b1c', shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10,
+    width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
   },
-  title: { color: '#ffffff', fontSize: 34, fontWeight: '800', letterSpacing: 0.5, textAlign: 'center' },
-  tagline: { color: '#ffffff', fontSize: 15, fontWeight: '500', textAlign: 'center' },
-  card: {
-    borderRadius: radius.xl, padding: 22, paddingTop: 14, gap: 16,
-    shadowColor: '#022b1c', shadowOpacity: 0.28, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 12,
+  title: { color: '#ffffff', fontSize: 26, fontWeight: '800', letterSpacing: 0.3, textAlign: 'center' },
+  tagline: { color: 'rgba(255,255,255,0.9)', fontSize: 14, fontWeight: '500', textAlign: 'center' },
+  sheet: {
+    flexGrow: 1, marginTop: -28, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    paddingHorizontal: 24, paddingTop: 28, gap: 28,
   },
-  cardAccent: { alignSelf: 'center', width: 44, height: 4, borderRadius: 2, opacity: 0.85 },
-  trustRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
-  },
+  form: { gap: 16, width: '100%', maxWidth: 440, alignSelf: 'center' },
+  trustRow: { marginTop: 'auto', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, rowGap: 6 },
+  trust: { flexDirection: 'row', alignItems: 'center', gap: 5 },
 });
