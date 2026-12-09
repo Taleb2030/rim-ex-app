@@ -50,7 +50,7 @@ export default function TradeScreen() {
     <Screen title={t('trade.title')} scroll={false}>
       <View style={{ paddingHorizontal: 20, gap: 14, paddingBottom: 12, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <FadeIn><TradeHero /></FadeIn>
-        {flash && <Notice tone="success">{flash}</Notice>}
+        {flash && <FadeIn key={flash} distance={8}><Notice tone="success">{flash}</Notice></FadeIn>}
         <FadeIn delay={90}>
           <TabSwitch value={tab} onChange={setTab} />
         </FadeIn>
@@ -196,9 +196,10 @@ function Progress({ value, color }: { value: number; color: string }) {
 
 /** رمز العملة في مربع ملوّن (₽ أخضر، UM ذهبي) */
 function CurrencyChip({ currency }: { currency: Currency }) {
+  const theme = useTheme();
   const rub = currency === 'RUB';
   return (
-    <View style={[styles.chip, { backgroundColor: rub ? '#087a55' : '#f2b526' }]}>
+    <View style={[styles.chip, { backgroundColor: rub ? theme.primary : '#f2b526' }]}>
       <Text style={{ color: rub ? '#ffffff' : '#0a5c3e', fontWeight: '800', fontSize: rub ? 20 : 14 }}>{rub ? '₽' : 'UM'}</Text>
     </View>
   );
@@ -385,7 +386,8 @@ function MyTrades() {
             <ConfirmChip done={!!otherConfirmed} text={otherConfirmed ? t('tradeCard.otherConfirmed', { name: other }) : t('tradeCard.waitingFor', { name: other })} />
           </View>
         ) : (
-          <Num style={{ color: theme.muted, fontSize: 12 }}>{fmtDateTime(tr.closed_at ?? tr.started_at, i18n.language)}</Num>
+          // التاريخ فيه اسم الشهر بالعربية: نص باتجاه الواجهة، لا Num (الذي يفرض اليسار فيبعثر الترتيب)
+          <AppText variant="small" color={theme.muted}>{fmtDateTime(tr.closed_at ?? tr.started_at, i18n.language)}</AppText>
         )}
       </Pressable>
     );
@@ -397,7 +399,7 @@ function MyTrades() {
       {data && data.trades.length === 0 && <EmptyState icon="chatbubbles-outline" text={t('trade.tradesEmpty')} />}
       {active.length > 0 && (
         <View style={{ gap: 10 }}>
-          <SectionLabel dot={theme.primary}>{t('trade.active')}</SectionLabel>
+          <SectionLabel dot={theme.primary} live>{t('trade.active')}</SectionLabel>
           {active.map((tr, i) => <FadeIn key={tr.id} delay={i * 55}>{row(tr)}</FadeIn>)}
         </View>
       )}
@@ -411,22 +413,50 @@ function MyTrades() {
   );
 }
 
-function SectionLabel({ children, dot }: { children: string; dot: string }) {
+/** عنوان قسم بنقطة ملوّنة. live: النقطة تنبض بهدوء (صفقات جارية الآن) */
+function SectionLabel({ children, dot, live = false }: { children: string; dot: string; live?: boolean }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
+      {live ? <PulseDot color={dot} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />}
       <AppText variant="label" color={theme.foreground2}>{children}</AppText>
     </View>
   );
 }
 
-/** تأكيد طرف: علامة خضراء إذا أكّد، وإلا دائرة رمادية */
+function PulseDot({ color }: { color: string }) {
+  const v = useLoop(1100);
+  return (
+    <View style={{ width: 8, height: 8, alignItems: 'center', justifyContent: 'center' }} accessible={false}>
+      <Animated.View
+        style={{
+          position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: color,
+          opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
+          transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] }) }],
+        }}
+      />
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+    </View>
+  );
+}
+
+/** تأكيد طرف: علامة خضراء إذا أكّد، وإلا دائرة رمادية. تقفز العلامة لحظة التأكيد */
 function ConfirmChip({ done, text }: { done: boolean; text: string }) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
+  const [pop] = useState(() => new Animated.Value(1));
+  const [was] = useState(done);
+  useEffect(() => {
+    // نقفز فقط عند التحول إلى "أكّد" أثناء العرض، لا عند الفتح
+    if (!done || done === was || reduced) return;
+    pop.setValue(0.4);
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 150, useNativeDriver: true }).start();
+  }, [done, was, pop, reduced]);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: done ? theme.successSoft : theme.surface2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, flexShrink: 1 }}>
-      <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={15} color={done ? theme.success : theme.muted} />
+      <Animated.View style={{ transform: [{ scale: pop }] }}>
+        <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={15} color={done ? theme.success : theme.muted} />
+      </Animated.View>
       <AppText variant="small" color={done ? theme.success : theme.foreground2} numberOfLines={1} style={{ flexShrink: 1 }}>{text}</AppText>
     </View>
   );
@@ -438,7 +468,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg, borderWidth: 1, padding: 16, gap: 12,
     shadowColor: '#0e231b', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1,
   },
-  heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
+  heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   hero: { borderRadius: radius.xl, padding: 16, gap: 14, overflow: 'hidden' },
   heroStat: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.lg,
@@ -447,7 +477,7 @@ const styles = StyleSheet.create({
   heroStatIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   cta: {
     minHeight: 50, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4,
+    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2,
   },
   tabs: { flexDirection: 'row', padding: 4, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
   tabIndicator: {

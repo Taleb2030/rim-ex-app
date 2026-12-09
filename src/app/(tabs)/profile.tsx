@@ -4,7 +4,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Animated, Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,7 +15,7 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { Screen } from '@/components/Screen';
 import { AppText, Avatar, Button, ErrorBox, LanguageButton, Loading, Notice, Sheet } from '@/components/ui';
 import { useAction, useAsync } from '@/hooks/useAsync';
-import { useReducedMotion } from '@/lib/motion';
+import { useLoop, useReducedMotion } from '@/lib/motion';
 import { invokeFunction, must, rpc } from '@/lib/api';
 import { enablePush, openSettingsForPush, pushState, turnOffPush, type PushState } from '@/services/push';
 import { supabase } from '@/lib/supabase';
@@ -102,7 +101,7 @@ export default function ProfileScreen() {
 
       <FadeIn delay={270} style={{ gap: 8 }}>
         <SectionTitle>{t('profile.account')}</SectionTitle>
-        {passwordDone && <Notice tone="success">{t('changePassword.done')}</Notice>}
+        {passwordDone && <FadeIn distance={8}><Notice tone="success">{t('changePassword.done')}</Notice></FadeIn>}
         <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SettingRow icon="key-outline" colors={['#64748b', '#334155']} label={t('profile.changePassword')} hint={t('profile.passwordHint')} onPress={() => { setPasswordDone(false); setPasswordOpen(true); }} />
           <SettingRow icon="ban-outline" colors={['#a78bfa', '#7c3aed']} label={t('profile.blockedUsers')} hint={t('profile.blockedHint')} onPress={() => setBlockedOpen(true)} />
@@ -152,9 +151,13 @@ function VerificationCard() {
   return (
     <View style={[styles.verify, { backgroundColor: look.bg, borderColor: look.fg + '33' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={[styles.verifyIcon, { backgroundColor: look.fg }]}>
-          <Ionicons name={look.icon} size={22} color="#ffffff" />
-        </View>
+        {me.status === 'pending'
+          ? <PendingIcon color={look.fg} icon={look.icon} />
+          : (
+            <View style={[styles.verifyIcon, { backgroundColor: look.fg }]}>
+              <Ionicons name={look.icon} size={22} color="#ffffff" />
+            </View>
+          )}
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="label" color={look.fg}>{look.title}</AppText>
           {!!look.text && <AppText variant="small" color={theme.foreground2}>{look.text}</AppText>}
@@ -171,23 +174,47 @@ function VerificationCard() {
   );
 }
 
+/** أيقونة "قيد المراجعة": هالة تتسع بهدوء حولها (الطلب ما زال يُراجَع) */
+function PendingIcon({ color, icon }: { color: string; icon: keyof typeof Ionicons.glyphMap }) {
+  const v = useLoop(1400);
+  return (
+    <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View
+        style={[styles.verifyIcon, {
+          position: 'absolute', backgroundColor: color,
+          opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }),
+          transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }],
+        }]}
+      />
+      <View style={[styles.verifyIcon, { backgroundColor: color }]}>
+        <Ionicons name={icon} size={22} color="#ffffff" />
+      </View>
+    </View>
+  );
+}
+
 function SectionTitle({ children }: { children: string }) {
   const theme = useTheme();
   return <AppText variant="small" color={theme.muted} style={{ fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, paddingHorizontal: 6 }}>{children}</AppText>;
 }
 
-/** سطر إعدادات: أيقونة في مربع متدرّج + عنوان وتلميح + عنصر تحكم أو سهم، ومحتوى اختياري تحته */
+/**
+ * سطر إعدادات: أيقونة ملوّنة على خلفية فاتحة من لونها (أهدأ من المربع المتدرّج الكامل)
+ * + عنوان وتلميح + عنصر تحكم أو سهم، ومحتوى اختياري تحته.
+ * colors: [فاتح، غامق] — الغامق للأيقونة في الوضع الفاتح، والفاتح في الداكن.
+ */
 function SettingRow({ icon, colors, label, hint, labelColor, children, below, onPress, last }: {
   icon: keyof typeof Ionicons.glyphMap; colors: [string, string]; label: string; hint?: string; labelColor?: string;
   children?: ReactNode; below?: ReactNode; onPress?: () => void; last?: boolean;
 }) {
   const theme = useTheme();
+  const tint = theme.dark ? colors[0] : colors[1];
   const body = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rowIcon}>
-          <Ionicons name={icon} size={19} color="#ffffff" />
-        </LinearGradient>
+        <View style={[styles.rowIcon, { backgroundColor: tint + (theme.dark ? '2e' : '1f') }]}>
+          <Ionicons name={icon} size={19} color={tint} />
+        </View>
         <View style={{ flex: 1, gap: 1 }}>
           <AppText variant="label" color={labelColor}>{label}</AppText>
           {!!hint && <AppText variant="small" color={theme.muted} numberOfLines={1}>{hint}</AppText>}
@@ -320,15 +347,27 @@ function ThemeTile({ kind, label, selected, onPress }: { kind: ThemePref; label:
               <MiniScreen look={MINI.dark} />
             </View>
           ) : <MiniScreen look={MINI[kind]} />}
-          {selected && (
-            <View style={[styles.check, { backgroundColor: theme.primary }]}>
-              <Ionicons name="checkmark" size={12} color="#ffffff" />
-            </View>
-          )}
+          {selected && <ThemeCheck />}
         </View>
         <AppText variant="small" color={selected ? theme.link : theme.foreground2} style={{ fontWeight: selected ? '800' : '600' }}>{label}</AppText>
       </Animated.View>
     </Pressable>
+  );
+}
+
+/** علامة ✓ على المظهر المختار: تقفز عند الاختيار */
+function ThemeCheck() {
+  const theme = useTheme();
+  const reduced = useReducedMotion();
+  const [pop] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduced) { pop.setValue(1); return; }
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+  }, [pop, reduced]);
+  return (
+    <Animated.View style={[styles.check, { backgroundColor: theme.primary, transform: [{ scale: pop }] }]}>
+      <Ionicons name="checkmark" size={12} color="#ffffff" />
+    </Animated.View>
   );
 }
 

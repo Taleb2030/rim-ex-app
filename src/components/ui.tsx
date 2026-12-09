@@ -15,6 +15,7 @@ import { textDir } from '@/lib/textDir';
 import { radius, useTheme } from '@/lib/theme';
 import { LANGS, isRTL, setLanguage, type Lang } from '@/i18n';
 import { setThemePref } from '@/lib/appearance';
+import { useReducedMotion } from '@/lib/motion';
 import * as Haptics from 'expo-haptics';
 
 // ───────────── النص ─────────────
@@ -95,8 +96,9 @@ export function Field({ label, hint, error, invalid, ltr, style, value, icon, se
   const [focused, setFocused] = useState(false);
   const [reveal, setReveal] = useState(false);
   const dir = ltr ? 'ltr' : textDir(typeof value === 'string' ? value : '') ?? (isRTL() ? 'rtl' : 'ltr');
-  // textAlign في React Native نسبي لاتجاه الواجهة عند 'left'/'right' مع isRTL، لذلك نحسبه صراحةً
-  const align = (dir === 'rtl') === isRTL() ? 'left' : 'right';
+  // في حقل الكتابة (TextInput) left/right جهتان فعليتان لا تنقلبان مع اتجاه الواجهة:
+  // العربية تبدأ من اليمين والإنجليزية من اليسار مهما كانت لغة الواجهة
+  const align = dir === 'rtl' ? 'right' : 'left';
   const bad = !!error || !!invalid;
   const tint = bad ? theme.danger : focused ? theme.primary : theme.muted;
   return (
@@ -312,7 +314,9 @@ export function Stars({ avg, count }: { avg: number; count: number }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
       <Ionicons name="star" size={12} color="#f59e0b" />
-      <Text style={{ color: theme.foreground2, fontSize: 12 }}><Num>{fmtNumber(avg, 1)}</Num> <Text style={{ color: theme.muted }}>(<Num>{count}</Num>)</Text></Text>
+      {/* رقمان منفصلان: في نص واحد بلا حروف تنقلب الأقواس في العربية ")3(" */}
+      <Num style={{ color: theme.foreground2, fontSize: 12 }}>{fmtNumber(avg, 1)}</Num>
+      <Num style={{ color: theme.muted, fontSize: 12 }}>({count})</Num>
     </View>
   );
 }
@@ -336,10 +340,45 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   );
 }
 
+const SEG_PAD = 4;
+const SEG_GAP = 4;
+
+/**
+ * مفتاح اختيار: خلفية بيضاء تنزلق إلى الخيار المختار.
+ * تُثبَّت الخلفية عند "بداية" الصف (start)، فتكون يميناً في العربية، وتتحرك translateX
+ * بالإشارة المعاكسة هناك (translateX جهة فعلية لا تنقلب).
+ */
 export function Segmented<K extends string>({ value, onChange, options }: { value: K; onChange: (k: K) => void; options: { key: K; label: string }[] }) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, options.findIndex((o) => o.key === value));
+  const segment = width ? (width - SEG_PAD * 2 - SEG_GAP * (options.length - 1)) / options.length : 0;
+  const [x] = useState(() => new Animated.Value(index));
+  useEffect(() => {
+    if (reduced) { x.setValue(index); return; }
+    Animated.spring(x, { toValue: index, friction: 8, tension: 90, useNativeDriver: true }).start();
+  }, [index, x, reduced]);
+  const step = (segment + SEG_GAP) * (isRTL() ? -1 : 1);
+
   return (
-    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.md, backgroundColor: theme.surface2 }}>
+    <View
+      accessibilityRole="radiogroup"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{ flexDirection: 'row', gap: SEG_GAP, padding: SEG_PAD, borderRadius: radius.md, backgroundColor: theme.surface2 }}
+    >
+      {segment > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.shadow,
+            {
+              position: 'absolute', top: SEG_PAD, bottom: SEG_PAD, start: SEG_PAD, width: segment, borderRadius: radius.sm, backgroundColor: theme.surface,
+              transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, step] }) }],
+            },
+          ]}
+        />
+      )}
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -347,10 +386,11 @@ export function Segmented<K extends string>({ value, onChange, options }: { valu
             key={o.key}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            onPress={() => onChange(o.key)}
-            style={[{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm }, on && [{ backgroundColor: theme.surface }, styles.shadow]]}
+            onPress={() => { if (!on) Haptics.selectionAsync().catch(() => undefined); onChange(o.key); }}
+            // قبل قياس العرض نلوّن الخيار نفسه، ثم تتولى الخلفية المنزلقة
+            style={[{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm }, on && !segment && [{ backgroundColor: theme.surface }, styles.shadow]]}
           >
-            <Text style={{ color: on ? theme.foreground : theme.foreground2, fontSize: 13, fontWeight: '600' }}>{o.label}</Text>
+            <Text style={{ color: on ? theme.foreground : theme.foreground2, fontSize: 13, fontWeight: on ? '700' : '600' }}>{o.label}</Text>
           </Pressable>
         );
       })}

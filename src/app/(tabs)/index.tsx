@@ -1,6 +1,6 @@
 // القسم 1: الرئيسية (02 §4) — أفضل سعر الآن + قائمة العروض + بدء صفقة
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Animated, FlatList, Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -113,9 +113,7 @@ export default function HomeScreen() {
       <FadeIn delay={260} style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <AppText variant="heading" style={{ flexShrink: 1 }}>{t('home.offersTitle')}</AppText>
-          <View style={{ backgroundColor: theme.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
-            <Num style={{ color: theme.link, fontWeight: '800', fontSize: 13 }}>{fmtNumber(offers.length, 0)}</Num>
-          </View>
+          <CountPill count={offers.length} />
         </View>
         <Segmented<Sort> value={sort} onChange={setSort} options={[{ key: 'best', label: t('home.sortBest') }, { key: 'newest', label: t('home.sortNewest') }]} />
       </FadeIn>
@@ -193,7 +191,8 @@ function Hero({ tab, onChoose, stats }: { tab: Currency; onChoose: (c: Currency)
       <View style={styles.hero}>
         <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+          <LiveDot />
           <AppText variant="label" color="#ffffff" style={{ flex: 1 }}>{t('home.bestNow')}</AppText>
         </View>
 
@@ -234,37 +233,86 @@ function EmptyOffers() {
   );
 }
 
-/** مربع "أفضل سعر" على البطاقة الزمردية: النشط أبيض، والآخر زجاجي شفاف */
+/** مربع "أفضل سعر" على البطاقة الزمردية: النشط أبيض، والآخر زجاجي شفاف. يقفز قفزة صغيرة حين يصبح نشطاً */
 function RateTile({ active, onPress, title, subtitle, rate, count }: { active: boolean; onPress: () => void; title: string; subtitle: string; rate: number | null; count: number }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion();
   const shown = useCountUp(rate);
+  const [pop] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!active || reduced) return;
+    pop.setValue(0.94);
+    Animated.spring(pop, { toValue: 1, friction: 5, tension: 160, useNativeDriver: true }).start();
+  }, [active, pop, reduced]);
   const fg = active ? '#0a5c3e' : '#ffffff';
   const fg2 = active ? '#2c4a3d' : '#ffffff';
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      style={({ pressed }) => [styles.tile, active ? styles.tileActive : styles.tileIdle, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
-    >
-      <AppText variant="label" color={fg} numberOfLines={1}>{title}</AppText>
-      <AppText variant="small" color={fg2} style={{ fontSize: 11 }} numberOfLines={1}>{subtitle}</AppText>
-      <Num style={{ color: fg, fontSize: 26, fontWeight: '800', letterSpacing: -0.5, marginTop: 6, textAlign: 'auto' }}>{shown == null ? '—' : fmtNumber(shown, 2)}</Num>
-      <Text style={{ color: fg2, fontSize: 11 }} numberOfLines={2}>
-        {rate == null ? t('home.noOpen') : `${t('currency.UM')} / 1 ${t('currency.RUB')} · ${t('home.openCount', { count })}`}
-      </Text>
-    </Pressable>
+    <Animated.View style={{ flex: 1, transform: [{ scale: pop }] }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        style={({ pressed }) => [styles.tile, active ? styles.tileActive : styles.tileIdle, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+      >
+        <AppText variant="label" color={fg} numberOfLines={1}>{title}</AppText>
+        <AppText variant="small" color={fg2} style={{ fontSize: 11 }} numberOfLines={1}>{subtitle}</AppText>
+        <Num style={{ color: fg, fontSize: 26, fontWeight: '800', letterSpacing: -0.5, marginTop: 6, textAlign: 'auto' }}>{shown == null ? '—' : fmtNumber(shown, 2)}</Num>
+        {/* الوحدة وعدد العروض سطران منفصلان: لا نخلط "أوقية / 1 روبل · 5 عروض" في نص واحد */}
+        {rate == null ? (
+          <AppText variant="small" color={fg2} style={{ fontSize: 11 }} numberOfLines={2}>{t('home.noOpen')}</AppText>
+        ) : (
+          <>
+            <AppText variant="small" color={fg2} style={{ fontSize: 11 }} numberOfLines={1}>{`${t('currency.UM')} / 1 ${t('currency.RUB')}`}</AppText>
+            <AppText variant="small" color={fg2} style={{ fontSize: 11 }} numberOfLines={1}>{t('home.openCount', { count })}</AppText>
+          </>
+        )}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** نقطة "مباشر" تنبض بهدوء: الأسعار تتحدث لحظياً */
+function LiveDot() {
+  const v = useLoop(1100);
+  return (
+    <View style={{ width: 10, height: 10, alignItems: 'center', justifyContent: 'center' }} accessible={false}>
+      <Animated.View
+        style={{
+          position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: '#ffe07a',
+          opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
+          transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] }) }],
+        }}
+      />
+      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#ffe07a' }} />
+    </View>
+  );
+}
+
+/** عدد العروض بجانب العنوان: يقفز قفزة صغيرة كلما تغيّر */
+function CountPill({ count }: { count: number }) {
+  const theme = useTheme();
+  const reduced = useReducedMotion();
+  const [pop] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (reduced) return;
+    pop.setValue(0.7);
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+  }, [count, pop, reduced]);
+  return (
+    <Animated.View style={{ backgroundColor: theme.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, transform: [{ scale: pop }] }}>
+      <Num style={{ color: theme.link, fontWeight: '800', fontSize: 13 }}>{fmtNumber(count, 0)}</Num>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.3, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   hero: { borderRadius: radius.xl, padding: 16, overflow: 'hidden' },
   tile: { flex: 1, gap: 2, borderRadius: radius.lg, padding: 12, minHeight: 128 },
-  tileActive: { backgroundColor: '#ffffff', shadowColor: '#022b1c', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  tileActive: { backgroundColor: '#ffffff', shadowColor: '#022b1c', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   tileIdle: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   swap: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)',
-    shadowColor: '#022b1c', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6,
+    shadowColor: '#022b1c', shadowOpacity: 0.18, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 3,
   },
 });

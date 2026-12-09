@@ -1,8 +1,11 @@
 // إطار شاشات الدخول والتسجيل: شريط زمردي هادئ في الأعلى (الشعار والاسم)، ثم ورقة بيضاء
-// تحمل النموذج. حركة خفيفة فقط: الشعار يدور مرة، الورقة تصعد، والحقول تظهر بالتتابع.
+// تحمل النموذج. حركة الدخول تجري مرة واحدة ثم يسكن كل شيء:
+//   القرص يقفز بنابض والشعار يدور ← موجة ضوء واحدة من حوله ← الاسم ثم الشعار النصي يصعدان
+//   ← الورقة تصعد والحقول تظهر بالتتابع ← لمعة ضوء تعبر الشريط مرة.
+// عند التنقل بين الدخول والتسجيل يبقى الشريط ثابتاً ولا تتكرر إلا حركة الحقول.
 // كل الحركة تتوقف عند "تقليل الحركة" في إعدادات الجهاز.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -15,32 +18,54 @@ import { AnimatedLogo, introDelay } from '@/components/Intro';
 import { useReducedMotion } from '@/lib/motion';
 import { radius, useTheme } from '@/lib/theme';
 
-/** دخول بنابض: يصعد ويظهر بعد delay */
-function useRise(delay: number, distance = 24) {
+/** عدد إطارات الدخول المفتوحة: إن كان أحدها مفتوحاً (الدخول تحت التسجيل) فهذا تنقّل لا دخول أول */
+let openShells = 0;
+
+/** قيمة 0→1 تجري مرة بعد delay. duration = حركة زمنية، وبدونها نابض. play=false: تبقى عند 1 */
+function useEntrance(delay: number, play: boolean, opts: { duration?: number; friction?: number } = {}) {
   const reduced = useReducedMotion();
-  const [v] = useState(() => new Animated.Value(0));
+  const { duration, friction = 9 } = opts;
+  const [v] = useState(() => new Animated.Value(play ? 0 : 1));
   useEffect(() => {
+    if (!play) return;
     if (reduced) { v.setValue(1); return; }
-    const anim = Animated.sequence([Animated.delay(delay), Animated.spring(v, { toValue: 1, friction: 9, tension: 55, useNativeDriver: true })]);
+    const to = duration
+      ? Animated.timing(v, { toValue: 1, duration, easing: Easing.out(Easing.cubic), useNativeDriver: true })
+      : Animated.spring(v, { toValue: 1, friction, tension: 55, useNativeDriver: true });
+    const anim = Animated.sequence([Animated.delay(delay), to]);
     anim.start();
     return () => anim.stop();
-  }, [v, delay, reduced]);
-  return {
-    opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
-    transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
-  };
+  }, [v, delay, play, reduced, duration, friction]);
+  return v;
 }
 
+const fadeUp = (v: Animated.Value, distance: number) => ({
+  opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
+  transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
+});
+
 const DISC = 84;
+const SHEEN = 90;
 
 export function AuthShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const [base] = useState(introDelay);
-  // ننتظر انتهاء مقدمة التطبيق إن كانت ما زالت تعمل
-  const brand = useRise(base, 10);
-  const sheet = useRise(base + 160);
+  const { width } = useWindowDimensions();
+  const [base] = useState(introDelay); // ننتظر انتهاء مقدمة التطبيق إن كانت ما زالت تعمل
+  const [first] = useState(() => openShells === 0);
+  useEffect(() => {
+    openShells += 1;
+    return () => { openShells -= 1; };
+  }, []);
+
+  const disc = useEntrance(base, first, { friction: 5 });
+  const ripple = useEntrance(base + 520, first, { duration: 1300 });
+  const title = useEntrance(base + 200, first, { duration: 480 });
+  const tagline = useEntrance(base + 300, first, { duration: 480 });
+  const sheet = useEntrance(base + 220, first);
+  const trust = useEntrance(base + 900, first, { duration: 500 });
+  const sheen = useEntrance(base + 1000, first, { duration: 1400 });
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.surface }}>
@@ -50,22 +75,53 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
       <FormScroll contentContainerStyle={styles.scroll}>
         <LinearGradient colors={theme.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.band, { paddingTop: insets.top + 8 }]}>
-          <View style={styles.top}><ThemeButton /><LanguageButton /></View>
-          <Animated.View style={[styles.brand, brand]}>
-            <View style={[styles.disc, { backgroundColor: theme.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.96)' }]}>
-              <AnimatedLogo size={68} delay={base} />
-            </View>
-            <Text style={styles.title} accessibilityRole="header">{t('app.name')}</Text>
-            <Text style={styles.tagline}>{t('app.tagline')}</Text>
+          {/* لمعة ضوء تعبر الشريط مرة واحدة */}
+          <Animated.View
+            pointerEvents="none"
+            accessible={false}
+            style={[styles.sheen, { transform: [{ translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-SHEEN * 2, width + SHEEN] }) }, { rotate: '18deg' }] }]}
+          >
+            <LinearGradient
+              colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']}
+              start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
+              style={StyleSheet.absoluteFill}
+            />
           </Animated.View>
+
+          <View style={styles.top}><ThemeButton /><LanguageButton /></View>
+
+          <View style={styles.brand}>
+            <View style={styles.discWrap}>
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.ripple, {
+                  opacity: ripple.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 0.6, 0] }),
+                  transform: [{ scale: ripple.interpolate({ inputRange: [0, 1], outputRange: [1, 1.75] }) }],
+                }]}
+              />
+              <Animated.View
+                style={[styles.disc, {
+                  backgroundColor: theme.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.96)',
+                  opacity: disc.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+                  transform: [{ scale: disc.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }],
+                }]}
+              >
+                <AnimatedLogo size={68} delay={base} still={!first} />
+              </Animated.View>
+            </View>
+            <Animated.Text style={[styles.title, fadeUp(title, 10)]} accessibilityRole="header">{t('app.name')}</Animated.Text>
+            <Animated.View style={fadeUp(tagline, 8)}>
+              <Text style={styles.tagline}>{t('app.tagline')}</Text>
+            </Animated.View>
+          </View>
         </LinearGradient>
 
-        <Animated.View style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: insets.bottom + 24 }, sheet]}>
+        <Animated.View style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: insets.bottom + 24 }, fadeUp(sheet, 40)]}>
           <View style={styles.form}>
-            <Stagger start={base + 300}>{children}</Stagger>
+            <Stagger start={first ? base + 380 : 60}>{children}</Stagger>
           </View>
 
-          <View style={styles.trustRow}>
+          <Animated.View style={[styles.trustRow, fadeUp(trust, 8)]}>
             {([
               ['shield-checkmark-outline', 'auth.trustVerified'],
               ['chatbubbles-outline', 'auth.trustChat'],
@@ -76,7 +132,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                 <AppText variant="small" color={theme.muted}>{t(key)}</AppText>
               </View>
             ))}
-          </View>
+          </Animated.View>
         </Animated.View>
       </FormScroll>
     </View>
@@ -86,11 +142,14 @@ export function AuthShell({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   overscroll: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
   scroll: { flexGrow: 1 },
-  band: { paddingHorizontal: 20, paddingBottom: 48 },
+  band: { paddingHorizontal: 20, paddingBottom: 48, overflow: 'hidden' },
+  sheen: { position: 'absolute', top: -60, bottom: -60, left: 0, width: SHEEN },
   top: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   brand: { alignItems: 'center', gap: 2, marginTop: 4 },
+  discWrap: { width: DISC, height: DISC, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  ripple: { position: 'absolute', width: DISC, height: DISC, borderRadius: DISC / 2, borderWidth: 2, borderColor: '#ffffff' },
   disc: {
-    width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+    width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
   },
   title: { color: '#ffffff', fontSize: 26, fontWeight: '800', letterSpacing: 0.3, textAlign: 'center' },

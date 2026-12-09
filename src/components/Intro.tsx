@@ -24,13 +24,13 @@ function LogoLayers({ size, spin, pop }: { size: number; spin: Animated.Value; p
   );
 }
 
-/** شعار يتحرك مرة عند ظهوره (لشاشة الدخول والتسجيل) */
-export function AnimatedLogo({ size = 96, delay = 150 }: { size?: number; delay?: number }) {
+/** شعار يتحرك مرة عند ظهوره (لشاشة الدخول والتسجيل). still: يظهر ثابتاً بلا حركة */
+export function AnimatedLogo({ size = 96, delay = 150, still = false }: { size?: number; delay?: number; still?: boolean }) {
   const reduced = useReducedMotion();
   const [spin] = useState(() => new Animated.Value(0));
   const [pop] = useState(() => new Animated.Value(1));
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || still) return;
     const anim = Animated.parallel([
       Animated.timing(spin, { toValue: 1, duration: 1100, delay, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
       Animated.sequence([
@@ -41,7 +41,7 @@ export function AnimatedLogo({ size = 96, delay = 150 }: { size?: number; delay?
     ]);
     anim.start();
     return () => anim.stop();
-  }, [spin, pop, delay, reduced]);
+  }, [spin, pop, delay, reduced, still]);
   return <LogoLayers size={size} spin={spin} pop={pop} />;
 }
 

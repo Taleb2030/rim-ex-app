@@ -1,5 +1,5 @@
 // قائمة المحادثات (02 §6.1): كل صفقة = محادثة، الأحدث أولاً
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Animated, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { isRTL } from '@/i18n';
@@ -10,7 +10,7 @@ import { preview } from '@/components/chat';
 import { Screen } from '@/components/Screen';
 import { AppText, Avatar, ErrorBox, Loading, Num, VerifiedMark } from '@/components/ui';
 import { FadeIn } from '@/components/FadeIn';
-import { useLoop } from '@/lib/motion';
+import { useLoop, useReducedMotion } from '@/lib/motion';
 import { useDebouncedRealtime } from '@/hooks/AppData';
 import { useAsync } from '@/hooks/useAsync';
 import { must, rpc } from '@/lib/api';
@@ -30,13 +30,12 @@ type Conversation = {
   unread: number;
 };
 
-const STATUS_DOT: Record<TradeStatus, string> = {
-  active: '#10b981', completed: '#0ea5e9', rejected: '#ef4444', cancelled: '#94a3b8', expired: '#f59e0b',
-};
-
 export default function ChatListScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const statusDot: Record<TradeStatus, string> = {
+    active: theme.success, completed: theme.verified, rejected: theme.danger, cancelled: theme.muted, expired: theme.warning,
+  };
   const me = useMe();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -77,10 +76,14 @@ export default function ChatListScreen() {
             const tr = data?.trades[c.trade_id];
             if (!tr) return null;
             const other = data?.people[tr.owner_id === me.id ? tr.taker_id : tr.owner_id];
-            const last = c.last_type === 'system'
+            const system = c.last_type === 'system';
+            const last = system
               ? t(`system.${c.last_system_event}`, { owner: tr.owner_id === me.id ? t('common.you') : other?.full_name, taker: tr.taker_id === me.id ? t('common.you') : other?.full_name })
-              : c.last_type ? `${c.last_sender_id === me.id ? `${t('common.you')}: ` : ''}${preview({ type: c.last_type, body: c.last_body }, t)}` : '';
-            const dir = textDir(c.last_body ?? '') ?? (isRTL() ? 'rtl' : 'ltr');
+              : c.last_type ? preview({ type: c.last_type, body: c.last_body }, t) : '';
+            // "أنت:" نص منفصل باتجاه الواجهة، والرسالة باتجاهها هي: لا تختلط "مرحبا :You"
+            const mineLast = !system && !!c.last_type && c.last_sender_id === me.id;
+            const uiDir = isRTL() ? 'rtl' : 'ltr';
+            const dir = c.last_type === 'text' ? textDir(c.last_body ?? '') ?? uiDir : uiDir;
             const unread = c.unread > 0;
             return (
               <FadeIn delay={Math.min(index, 10) * 45}>
@@ -97,7 +100,7 @@ export default function ChatListScreen() {
                     <Avatar name={other?.full_name ?? '?'} size={52} />
                     <View
                       accessibilityLabel={t(`tradeStatus.${tr.status}`)}
-                      style={{ position: 'absolute', bottom: 0, end: 0, width: 15, height: 15, borderRadius: 8, backgroundColor: STATUS_DOT[tr.status], borderWidth: 2.5, borderColor: unread ? theme.primarySoft : theme.surface }}
+                      style={{ position: 'absolute', bottom: 0, end: 0, width: 15, height: 15, borderRadius: 8, backgroundColor: statusDot[tr.status], borderWidth: 2.5, borderColor: unread ? theme.primarySoft : theme.surface }}
                     />
                   </View>
                   <View style={{ flex: 1, gap: 4 }}>
@@ -106,15 +109,16 @@ export default function ChatListScreen() {
                         <AppText variant="label" numberOfLines={1} style={{ fontSize: 16, fontWeight: unread ? '800' : '700', flexShrink: 1 }}>{other?.full_name}</AppText>
                         {other && <VerifiedMark status={other.status} />}
                       </View>
-                      <Num style={{ fontSize: 12, color: unread ? theme.link : theme.muted, fontWeight: unread ? '800' : '400' }}>{timeLabel(c.last_at)}</Num>
+                      {/* الوقت/التاريخ بالعربية فيه "م/ص" أو اسم الشهر: باتجاه الواجهة لا Num */}
+                      <Text style={{ fontSize: 12, color: unread ? theme.link : theme.muted, fontWeight: unread ? '800' : '400', writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{timeLabel(c.last_at)}</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <Text numberOfLines={1} style={{ flex: 1, color: unread ? theme.foreground : theme.muted, fontWeight: unread ? '600' : '400', fontSize: 14, writingDirection: dir, textAlign: (dir === 'rtl') === isRTL() ? 'left' : 'right' }}>{last}</Text>
-                      {unread && (
-                        <View style={[styles.unread, { backgroundColor: theme.primary }]}>
-                          <Num style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{c.unread > 99 ? '99+' : c.unread}</Num>
-                        </View>
-                      )}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        {mineLast && <Text style={{ color: theme.muted, fontSize: 14, writingDirection: uiDir }}>{t('common.you')}:</Text>}
+                        {/* textAlign 'left' = بداية الواجهة (تنقلب في العربية)، فتلتصق الرسالة بـ "أنت:" */}
+                        <Text numberOfLines={1} style={{ flex: 1, color: unread ? theme.foreground : theme.muted, fontWeight: unread ? '600' : '400', fontSize: 14, writingDirection: dir, textAlign: 'left' }}>{last}</Text>
+                      </View>
+                      {unread && <UnreadBadge count={c.unread} />}
                     </View>
                   </View>
                 </Pressable>
@@ -128,6 +132,23 @@ export default function ChatListScreen() {
 }
 
 const Separator = () => <View style={{ height: 10 }} />;
+
+/** عدد غير المقروء: يقفز قفزة صغيرة عند ظهوره وكلما زاد */
+function UnreadBadge({ count }: { count: number }) {
+  const theme = useTheme();
+  const reduced = useReducedMotion();
+  const [pop] = useState(() => new Animated.Value(0.4));
+  useEffect(() => {
+    if (reduced) { pop.setValue(1); return; }
+    pop.setValue(0.4);
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+  }, [count, pop, reduced]);
+  return (
+    <Animated.View style={[styles.unread, { backgroundColor: theme.primary, transform: [{ scale: pop }] }]}>
+      <Num style={{ color: theme.primaryForeground, fontSize: 12, fontWeight: '800' }}>{count > 99 ? '99+' : count}</Num>
+    </Animated.View>
+  );
+}
 
 /** لا محادثات بعد: فقاعتان تطفوان */
 function EmptyChats({ text }: { text: string }) {
@@ -146,9 +167,6 @@ function EmptyChats({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1,
-    shadowColor: '#0e231b', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1 },
   unread: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
 });

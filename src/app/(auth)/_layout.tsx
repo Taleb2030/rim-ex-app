@@ -3,5 +3,6 @@ import { useTheme } from '@/lib/theme';
 
 export default function AuthLayout() {
   const theme = useTheme();
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }} />;
+  // تلاشٍ متقاطع بين الدخول والتسجيل: الشريط الأخضر متطابق في الشاشتين فيبدو ثابتاً ويتبدّل النموذج فقط
+  return <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: theme.background } }} />;
 }

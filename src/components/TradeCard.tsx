@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Amount, AppText, Button, Countdown, ErrorBox, Field, Notice, Num, Sheet, StarInput, TradeStatusBadge } from '@/components/ui';
+import { FadeIn } from '@/components/FadeIn';
 import { useAction } from '@/hooks/useAsync';
 import { rpc } from '@/lib/api';
 import { fmtNumber, otherCurrency, toNewUm } from '@/lib/format';
@@ -73,10 +74,22 @@ export function TradeCard({ trade, have, meId, otherName, onChanged }: Props) {
     <View style={{ paddingHorizontal: 10, paddingTop: 8 }}>
       <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Pressable onPress={() => setCollapsed((c) => !c)} style={styles.row} accessibilityRole="button" accessibilityState={{ expanded: !collapsed }}>
-          <Text style={{ flex: 1, color: theme.foreground, fontSize: 14, fontWeight: '700' }}>
-            <Num>{fmtNumber(rubAmount)}</Num> {t('currency.RUB')} ⇄ <Num>{fmtNumber(umAmount)}</Num> {t('currency.UM')}
-            <Text style={{ color: theme.muted, fontWeight: '400' }}> (<Num>{fmtNumber(toNewUm(umAmount))}</Num> {t('currency.newUm')}) · {t('tradeCard.rate', { rate: fmtNumber(trade.rate, 4) })}</Text>
-          </Text>
+          {/* كل رقم وكل كلمة عنصر مستقل في صف: الترتيب يتبع اتجاه الواجهة ولا يختلط النص العربي بالأرقام */}
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={styles.pieces}>
+              <Num style={[styles.amount, { color: theme.foreground }]}>{fmtNumber(rubAmount)}</Num>
+              <Text style={[styles.amount, { color: theme.foreground }]}>{t('currency.RUB')}</Text>
+              <Ionicons name="swap-horizontal" size={15} color={theme.muted} style={{ marginHorizontal: 2 }} />
+              <Num style={[styles.amount, { color: theme.foreground }]}>{fmtNumber(umAmount)}</Num>
+              <Text style={[styles.amount, { color: theme.foreground }]}>{t('currency.UM')}</Text>
+            </View>
+            <View style={styles.pieces}>
+              <Num style={[styles.sub, { color: theme.muted }]}>{fmtNumber(toNewUm(umAmount))}</Num>
+              <Text style={[styles.sub, { color: theme.muted }]}>{t('currency.newUm')}</Text>
+              <Text style={[styles.sub, { color: theme.muted }]}>·</Text>
+              <Text style={[styles.sub, { color: theme.muted }]}>{t('tradeCard.rate', { rate: fmtNumber(trade.rate, 4) })}</Text>
+            </View>
+          </View>
           {active ? (
             <View style={[styles.pill, { backgroundColor: theme.surface2 }]}>
               <Ionicons name="time-outline" size={15} color={theme.muted} />
@@ -89,7 +102,7 @@ export function TradeCard({ trade, have, meId, otherName, onChanged }: Props) {
         </Pressable>
 
         {!collapsed && (
-          <>
+          <FadeIn distance={6}>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               <View style={[styles.box, { backgroundColor: theme.surface2 }]}>
                 <AppText variant="small" color={theme.muted}>{t('tradeCard.youSend')}</AppText>
@@ -138,7 +151,7 @@ export function TradeCard({ trade, have, meId, otherName, onChanged }: Props) {
               <AppText variant="small" color={theme.muted} style={{ marginTop: 6 }}>{t('tradeCard.rated')} · <Text style={{ color: '#f59e0b' }}>{'★'.repeat(myRating)}</Text></AppText>
             )}
             {reported && <View style={{ marginTop: 8 }}><Notice tone="success">{t('tradeCard.reported')}</Notice></View>}
-          </>
+          </FadeIn>
         )}
       </View>
 
@@ -186,6 +199,9 @@ export function TradeCard({ trade, have, meId, otherName, onChanged }: Props) {
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 12, shadowColor: '#0f2421', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pieces: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4 },
+  amount: { fontSize: 14, fontWeight: '700' },
+  sub: { fontSize: 12 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   box: { flex: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 8, gap: 2 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.sm, paddingHorizontal: 14, minHeight: 40 },

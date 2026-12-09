@@ -12,11 +12,11 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
-/** ظهور تدريجي مع صعود بسيط. delay بالمللي ثانية (للتتابع في القوائم) */
-export function useFadeUp(delay = 0) {
+/** ظهور تدريجي مع صعود بسيط. delay بالمللي ثانية (للتتابع في القوائم)، distance مسافة الصعود */
+export function useFadeUp(delay = 0, distance = 12) {
   const reduced = useReducedMotion();
   const [v] = useState(() => new Animated.Value(0));
-  const [style] = useState(() => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }));
+  const [style] = useState(() => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }] }));
   useEffect(() => {
     if (reduced) { v.setValue(1); return; }
     Animated.timing(v, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
