@@ -26,7 +26,8 @@
     "openSettings": "Open settings",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "toggleTheme": "Switch light/dark mode"
+    "toggleTheme": "Switch light/dark mode",
+    "quickMenu": "Language and appearance"
   },
   "lang": {
     "ar": "العربية",
@@ -407,5 +408,11 @@
     "trustVerified": "Verified members",
     "trustChat": "Secure chat",
     "trustRates": "Fair rates"
+  },
+  "menu": {
+    "viewProfile": "View my profile",
+    "allSettings": "All settings",
+    "notifHint": "Messages, trades and new offers",
+    "notifDenied": "Blocked in phone settings"
   }
 }

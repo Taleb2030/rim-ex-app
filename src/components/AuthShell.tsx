@@ -11,7 +11,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, LanguageButton, ThemeButton } from '@/components/ui';
+import { AppText } from '@/components/ui';
+import { QuickMenu } from '@/components/QuickMenu';
 import { Stagger } from '@/components/FadeIn';
 import { FormScroll } from '@/components/FormScroll';
 import { AnimatedLogo, introDelay } from '@/components/Intro';
@@ -88,7 +89,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             />
           </Animated.View>
 
-          <View style={styles.top}><ThemeButton /><LanguageButton /></View>
+          <View style={styles.top}><QuickMenu /></View>
 
           <View style={styles.brand}>
             <View style={styles.discWrap}>

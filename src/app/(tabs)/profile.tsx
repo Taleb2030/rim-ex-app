@@ -17,7 +17,8 @@ import { AppText, Avatar, Button, ErrorBox, LanguageButton, Loading, Notice, She
 import { useAction, useAsync } from '@/hooks/useAsync';
 import { useLoop, useReducedMotion } from '@/lib/motion';
 import { invokeFunction, must, rpc } from '@/lib/api';
-import { enablePush, openSettingsForPush, pushState, turnOffPush, type PushState } from '@/services/push';
+import { openSettingsForPush } from '@/services/push';
+import { usePushToggle } from '@/hooks/usePushToggle';
 import { supabase } from '@/lib/supabase';
 import { radius, useTheme } from '@/lib/theme';
 import { isRTL } from '@/i18n';
@@ -28,27 +29,13 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const me = useMe();
   const [themePref, setThemePrefState] = useState<ThemePref>(getThemePref);
-  const { signOut, refreshProfile } = useAuth();
-  const [push, setPush] = useState<PushState | null>(null);
-  const notif = useAction();
+  const { signOut } = useAuth();
+  const { push, toggle: togglePush, locked: pushLocked, error: pushError } = usePushToggle();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordDone, setPasswordDone] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [blockedOpen, setBlockedOpen] = useState(false);
 
-  useEffect(() => { pushState().then(setPush).catch(() => setPush('unsupported')); }, []);
-
-  // مفتاح واحد لكل الإشعارات (الرسائل والصفقات والعروض الجديدة)، كما في الموقع:
-  // تشغيل = إذن + ربط الجهاز + إشعارات العروض الجديدة في الحساب. إيقاف = فصل هذا الجهاز + إيقافها.
-  const togglePush = async (on: boolean) => {
-    const r = await notif.run(async () => {
-      const state = on ? await enablePush() : (await turnOffPush(), 'default' as PushState);
-      await rpc('update_my_settings', { p_notify_new_offers: on && state === 'granted' });
-      await refreshProfile();
-      return state;
-    });
-    if (r) setPush(r);
-  };
 
   const confirmSignOut = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
@@ -74,7 +61,7 @@ export default function ProfileScreen() {
           } />
           <SettingRow
             icon="notifications-outline" colors={['#fb923c', '#ea580c']} label={t('profile.notifications')} hint={t('profile.notificationsHint')} last
-            below={push === 'denied' || push === 'unsupported' || notif.error ? (
+            below={push === 'denied' || push === 'unsupported' || pushError ? (
               <>
                 {push === 'denied' && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -83,14 +70,14 @@ export default function ProfileScreen() {
                   </View>
                 )}
                 {push === 'unsupported' && <AppText variant="small" color={theme.muted}>{t('profile.notificationsUnsupported')}</AppText>}
-                <ErrorBox error={notif.error} />
+                <ErrorBox error={pushError} />
               </>
             ) : undefined}
           >
             <Switch
               value={push === 'granted'}
               onValueChange={(on) => { Haptics.selectionAsync().catch(() => undefined); void togglePush(on); }}
-              disabled={notif.busy || push === null || push === 'unsupported' || push === 'denied'}
+              disabled={pushLocked}
               trackColor={{ true: theme.primary, false: theme.border }}
               thumbColor="#ffffff"
               accessibilityLabel={t('profile.notifications')}

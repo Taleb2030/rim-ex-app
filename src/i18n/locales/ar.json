@@ -26,7 +26,8 @@
     "openSettings": "فتح الإعدادات",
     "showPassword": "إظهار كلمة المرور",
     "hidePassword": "إخفاء كلمة المرور",
-    "toggleTheme": "تبديل الوضع الفاتح/الداكن"
+    "toggleTheme": "تبديل الوضع الفاتح/الداكن",
+    "quickMenu": "اللغة والمظهر"
   },
   "lang": {
     "ar": "العربية",
@@ -407,5 +408,11 @@
     "trustVerified": "أعضاء موثّقون",
     "trustChat": "محادثة آمنة",
     "trustRates": "أسعار عادلة"
+  },
+  "menu": {
+    "viewProfile": "عرض ملفي",
+    "allSettings": "كل الإعدادات",
+    "notifHint": "الرسائل والصفقات والعروض الجديدة",
+    "notifDenied": "مرفوضة من إعدادات الهاتف"
   }
 }

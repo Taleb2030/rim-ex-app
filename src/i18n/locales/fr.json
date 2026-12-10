@@ -26,7 +26,8 @@
     "openSettings": "Ouvrir les réglages",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
-    "toggleTheme": "Basculer clair/sombre"
+    "toggleTheme": "Basculer clair/sombre",
+    "quickMenu": "Langue et apparence"
   },
   "lang": {
     "ar": "العربية",
@@ -407,5 +408,11 @@
     "trustVerified": "Membres vérifiés",
     "trustChat": "Discussion sécurisée",
     "trustRates": "Taux équitables"
+  },
+  "menu": {
+    "viewProfile": "Voir mon profil",
+    "allSettings": "Tous les réglages",
+    "notifHint": "Messages, échanges et nouvelles offres",
+    "notifDenied": "Bloquées dans les réglages du téléphone"
   }
 }
