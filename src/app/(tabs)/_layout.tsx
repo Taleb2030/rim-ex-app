@@ -1,4 +1,5 @@
-// الأقسام الأربعة أسفل الشاشة (02 §1): شريط مخصّص عائم (components/TabBar)
+// أقسام الشريط السفلي (02 §1): شريط مخصّص عائم (components/TabBar).
+// الملف الشخصي لا يظهر كقسم: يُفتح من زر "القائمة" في آخر الشريط.
 import { Tabs } from 'expo-router/js-tabs';
 import { useTranslation } from 'react-i18next';
 import { TabBar } from '@/components/TabBar';

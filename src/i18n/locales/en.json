@@ -38,7 +38,8 @@
     "home": "Home",
     "trade": "Buy & sell",
     "chat": "Chat",
-    "profile": "Profile"
+    "profile": "Profile",
+    "menu": "Menu"
   },
   "login": {
     "title": "Sign in",

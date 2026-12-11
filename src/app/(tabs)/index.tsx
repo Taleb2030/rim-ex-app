@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 import { OFFER_SELECT, OfferCard, StartTradeSheet, type OfferWithOwner } from '@/components/offers';
 import { Screen } from '@/components/Screen';
 import { AppText, ErrorBox, Loading, Num, Segmented } from '@/components/ui';
-import { QuickMenu } from '@/components/QuickMenu';
 import { FadeIn } from '@/components/FadeIn';
 import { useMe } from '@/auth/AuthProvider';
 import { useDebouncedRealtime } from '@/hooks/AppData';
@@ -127,7 +126,6 @@ export default function HomeScreen() {
       scroll={false}
       left={<Image source={require('../../../assets/brand.png')} style={{ width: 42, height: 42, borderRadius: 13 }} accessibilityIgnoresInvertColors />}
       title={<Greeting />}
-      right={<QuickMenu />}
     >
       <Animated.FlatList
         ref={list}

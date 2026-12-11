@@ -1,4 +1,5 @@
-// قائمة الرأس: زر واحد يفتح بطاقة صغيرة من زاوية الزر.
+// القائمة: بعد الدخول تُفتح من زر "القائمة" في الشريط السفلي (تنبثق من الأسفل)،
+// وقبل الدخول من زر في أعلى شاشات الدخول والتسجيل (تنبثق من الأعلى).
 // بعد الدخول: بطاقتي (تفتح ملفي) + الإشعارات + اللغة + المظهر + رابط كل الإعدادات.
 // قبل الدخول (شاشات الدخول والتسجيل): اللغة والمظهر فقط.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -32,14 +33,15 @@ export function QuickMenu() {
         hitSlop={6}
         style={({ pressed }) => [styles.trigger, { backgroundColor: theme.surface2, borderColor: theme.border, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
       >
-        <Ionicons name="options-outline" size={20} color={theme.foreground2} />
+        <Ionicons name="menu-outline" size={22} color={theme.foreground2} />
       </Pressable>
-      {open && <MenuPanel onClose={() => setOpen(false)} />}
+      {open && <MenuPanel placement="top" onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function MenuPanel({ onClose }: { onClose: () => void }) {
+/** top: تحت زر الرأس. bottom: فوق الشريط السفلي، جهة النهاية */
+export function MenuPanel({ onClose, placement = 'top' }: { onClose: () => void; placement?: 'top' | 'bottom' }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -63,11 +65,12 @@ function MenuPanel({ onClose }: { onClose: () => void }) {
     });
   };
 
-  // تنبثق من زاوية الزر (الأعلى، جهة النهاية)
+  // تنبثق من جهة الزر: من الأعلى لزر الرأس، ومن الأسفل لزر الشريط
+  const fromBottom = placement === 'bottom';
   const panelMotion = {
     opacity: anim,
     transform: [
-      { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) },
+      { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [fromBottom ? 12 : -10, 0] }) },
       { scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
     ],
   };
@@ -82,7 +85,8 @@ function MenuPanel({ onClose }: { onClose: () => void }) {
         <Animated.View
           style={[
             styles.panel,
-            { top: insets.top + 56, backgroundColor: theme.surface, borderColor: theme.border, shadowColor: theme.dark ? '#000' : '#10201a' },
+            fromBottom ? { bottom: Math.max(insets.bottom, 10) + 84 } : { top: insets.top + 56 },
+            { backgroundColor: theme.surface, borderColor: theme.border, shadowColor: theme.dark ? '#000' : '#10201a' },
             panelMotion,
           ]}
         >

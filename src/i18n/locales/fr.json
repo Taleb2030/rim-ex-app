@@ -38,7 +38,8 @@
     "home": "Accueil",
     "trade": "Achat & vente",
     "chat": "Discussions",
-    "profile": "Profil"
+    "profile": "Profil",
+    "menu": "Menu"
   },
   "login": {
     "title": "Connexion",

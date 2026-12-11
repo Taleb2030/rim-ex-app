@@ -1,6 +1,7 @@
 // شريط التنقل السفلي: بطاقة عائمة بزوايا دائرية، والقسم النشط داخل كبسولة زمردية
 // تظهر بحركة نابضة. يتبع اتجاه اللغة تلقائياً (في العربية يبدأ "الرئيسية" من اليمين).
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,6 +9,7 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/lib/theme';
 import { useReducedMotion } from '@/lib/motion';
+import { MenuPanel } from '@/components/QuickMenu';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -16,15 +18,22 @@ export const TAB_ICONS: Record<string, [IconName, IconName]> = {
   index: ['home-outline', 'home'],
   trade: ['swap-horizontal-outline', 'swap-horizontal'],
   chat: ['chatbubbles-outline', 'chatbubbles'],
-  profile: ['person-outline', 'person'],
+  menu: ['menu-outline', 'menu'],
 };
 
+/** أقسام تُفتح من القائمة بدل أن تظهر في الشريط */
+const MENU_ROUTES = new Set(['profile']);
+
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const { t } = useTranslation();
   const theme = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const onMenuScreen = MENU_ROUTES.has(state.routes[state.index]?.name ?? '');
   return (
     <View style={{ backgroundColor: theme.background, paddingHorizontal: 14, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10) }}>
       <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: theme.surface, borderColor: theme.border, shadowOpacity: theme.dark ? 0.45 : 0.12 }]}>
         {state.routes.map((route, index) => {
+          if (MENU_ROUTES.has(route.name)) return null;
           const { options } = descriptors[route.key];
           const focused = index === state.index;
           const onPress = () => {
@@ -46,13 +55,23 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             />
           );
         })}
+        {/* زر القائمة في مكان "الملف الشخصي": يبقى نشطاً ما دام أحد أقسامها مفتوحاً */}
+        <Tab
+          label={t('nav.menu')}
+          icons={TAB_ICONS.menu}
+          focused={onMenuScreen || menuOpen}
+          role="button"
+          onPress={() => { Haptics.selectionAsync().catch(() => undefined); setMenuOpen(true); }}
+          onLongPress={() => undefined}
+        />
       </View>
+      {menuOpen && <MenuPanel placement="bottom" onClose={() => setMenuOpen(false)} />}
     </View>
   );
 }
 
-function Tab({ label, icons, badge, focused, onPress, onLongPress }: {
-  label: string; icons: [IconName, IconName]; badge?: string | number; focused: boolean; onPress: () => void; onLongPress: () => void;
+function Tab({ label, icons, badge, focused, onPress, onLongPress, role = 'tab' }: {
+  label: string; icons: [IconName, IconName]; badge?: string | number; focused: boolean; onPress: () => void; onLongPress: () => void; role?: 'tab' | 'button';
 }) {
   const theme = useTheme();
   const reduced = useReducedMotion();
@@ -67,8 +86,8 @@ function Tab({ label, icons, badge, focused, onPress, onLongPress }: {
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: focused }}
+      accessibilityRole={role}
+      accessibilityState={role === 'tab' ? { selected: focused } : undefined}
       accessibilityLabel={badge ? `${label}, ${badge}` : label}
       style={styles.tab}
     >
