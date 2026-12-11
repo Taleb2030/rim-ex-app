@@ -7,7 +7,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { ensureDirection, isRTL } from '@/i18n'; // يهيّئ اللغات أيضاً
-import { useTheme } from '@/lib/theme';
+import { markFontsReady, useTheme } from '@/lib/theme';
+import { useFonts } from 'expo-font';
+import {
+  IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold,
+} from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { applyThemePref } from '@/lib/appearance';
 import { BannedScreen } from '@/components/BannedScreen';
 import { ForcedPasswordScreen } from '@/components/ChangePasswordForm';
@@ -69,6 +73,12 @@ export default function RootLayout() {
   const [intro, setIntro] = useState(true); // مقدمة الشعار المتحرك عند فتح التطبيق
   const endIntro = useCallback(() => setIntro(false), []);
   useEffect(() => { ensureDirection(); }, []);
+  // خط IBM Plex Sans Arabic: شاشة البداية تبقى حتى يُحمَّل (وإن فشل نكمل بخط النظام)
+  const [fontsLoaded, fontError] = useFonts({
+    IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold,
+  });
+  if (fontsLoaded) markFontsReady();
+  if (!fontsLoaded && !fontError) return null;
   if (missingConfig) return <><ConfigMissingScreen />{intro && <Intro onDone={endIntro} />}</>;
   // الاتجاه على الجذر: يقلب الصفوف والهوامش (start/end) والتبويبات والترويسات فوراً، حتى داخل Expo Go
   return (

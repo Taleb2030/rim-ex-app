@@ -2,7 +2,8 @@
 // رأس زمردي (الصورة + الاسم + ثلاث إحصاءات زجاجية)، بطاقة توثيق ملوّنة حسب الحالة،
 // ثم إعدادات بأسلوب قوائم iPhone (أيقونة ملوّنة + عنوان + عنصر تحكم)، كلها تظهر بالتتابع.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Animated, Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Animated, Image, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
@@ -20,7 +21,7 @@ import { invokeFunction, must, rpc } from '@/lib/api';
 import { openSettingsForPush } from '@/services/push';
 import { usePushToggle } from '@/hooks/usePushToggle';
 import { supabase } from '@/lib/supabase';
-import { radius, useTheme } from '@/lib/theme';
+import { radius, useTheme, themePreview } from '@/lib/theme';
 import { isRTL } from '@/i18n';
 import { getThemePref, setThemePref, type ThemePref } from '@/lib/appearance';
 
@@ -52,15 +53,15 @@ export default function ProfileScreen() {
 
       <FadeIn delay={180} style={{ gap: 8 }}>
         <SectionTitle>{t('profile.settings')}</SectionTitle>
-        <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <SettingRow icon="globe-outline" colors={['#3b82f6', '#1d4ed8']} label={t('profile.language')} hint={t(`lang.${i18n.language}`)}>
+        <View style={[styles.group, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <SettingRow icon="globe-outline" label={t('profile.language')} hint={t(`lang.${i18n.language}`)}>
             <LanguageButton />
           </SettingRow>
-          <SettingRow icon="contrast-outline" colors={['#8b5cf6', '#6d28d9']} label={t('profile.appearance')} below={
+          <SettingRow icon="contrast-outline" label={t('profile.appearance')} below={
             <ThemePicker value={themePref} onChange={(p) => { setThemePrefState(p); setThemePref(p); }} />
           } />
           <SettingRow
-            icon="notifications-outline" colors={['#fb923c', '#ea580c']} label={t('profile.notifications')} hint={t('profile.notificationsHint')} last
+            icon="notifications-outline" label={t('profile.notifications')} hint={t('profile.notificationsHint')} last
             below={push === 'denied' || push === 'unsupported' || pushError ? (
               <>
                 {push === 'denied' && (
@@ -78,8 +79,9 @@ export default function ProfileScreen() {
               value={push === 'granted'}
               onValueChange={(on) => { Haptics.selectionAsync().catch(() => undefined); void togglePush(on); }}
               disabled={pushLocked}
-              trackColor={{ true: theme.primary, false: theme.border }}
-              thumbColor="#ffffff"
+              trackColor={{ true: theme.primary, false: theme.greenSoft }}
+              thumbColor={theme.white}
+              ios_backgroundColor={theme.greenSoft}
               accessibilityLabel={t('profile.notifications')}
             />
           </SettingRow>
@@ -89,11 +91,11 @@ export default function ProfileScreen() {
       <FadeIn delay={270} style={{ gap: 8 }}>
         <SectionTitle>{t('profile.account')}</SectionTitle>
         {passwordDone && <FadeIn distance={8}><Notice tone="success">{t('changePassword.done')}</Notice></FadeIn>}
-        <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <SettingRow icon="key-outline" colors={['#64748b', '#334155']} label={t('profile.changePassword')} hint={t('profile.passwordHint')} onPress={() => { setPasswordDone(false); setPasswordOpen(true); }} />
-          <SettingRow icon="ban-outline" colors={['#a78bfa', '#7c3aed']} label={t('profile.blockedUsers')} hint={t('profile.blockedHint')} onPress={() => setBlockedOpen(true)} />
-          <SettingRow icon="log-out-outline" colors={['#fb923c', '#ea580c']} label={t('profile.signOut')} onPress={confirmSignOut} />
-          <SettingRow icon="trash-outline" colors={['#f87171', '#dc2626']} label={t('profile.deleteAccount')} hint={t('profile.deleteHint')} labelColor={theme.danger} onPress={() => setDeleteOpen(true)} last />
+        <View style={[styles.group, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <SettingRow icon="key-outline" label={t('profile.changePassword')} hint={t('profile.passwordHint')} onPress={() => { setPasswordDone(false); setPasswordOpen(true); }} />
+          <SettingRow icon="ban-outline" label={t('profile.blockedUsers')} hint={t('profile.blockedHint')} onPress={() => setBlockedOpen(true)} />
+          <SettingRow icon="log-out-outline" label={t('profile.signOut')} onPress={confirmSignOut} />
+          <SettingRow icon="trash-outline" label={t('profile.deleteAccount')} hint={t('profile.deleteHint')} labelColor={theme.danger} onPress={() => setDeleteOpen(true)} last />
         </View>
       </FadeIn>
 
@@ -136,13 +138,13 @@ function VerificationCard() {
   }[me.status] as { icon: keyof typeof Ionicons.glyphMap; fg: string; bg: string; title: string; text: string };
 
   return (
-    <View style={[styles.verify, { backgroundColor: look.bg, borderColor: look.fg + '33' }]}>
+    <View style={[styles.verify, { backgroundColor: look.bg, borderColor: theme.border }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {me.status === 'pending'
           ? <PendingIcon color={look.fg} icon={look.icon} />
           : (
             <View style={[styles.verifyIcon, { backgroundColor: look.fg }]}>
-              <Ionicons name={look.icon} size={22} color="#ffffff" />
+              <Ionicons name={look.icon} size={22} color={theme.dark ? theme.ink : theme.white} />
             </View>
           )}
         <View style={{ flex: 1, gap: 2 }}>
@@ -163,6 +165,7 @@ function VerificationCard() {
 
 /** أيقونة "قيد المراجعة": هالة تتسع بهدوء حولها (الطلب ما زال يُراجَع) */
 function PendingIcon({ color, icon }: { color: string; icon: keyof typeof Ionicons.glyphMap }) {
+  const theme = useTheme();
   const v = useLoop(1400);
   return (
     <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
@@ -174,7 +177,7 @@ function PendingIcon({ color, icon }: { color: string; icon: keyof typeof Ionico
         }]}
       />
       <View style={[styles.verifyIcon, { backgroundColor: color }]}>
-        <Ionicons name={icon} size={22} color="#ffffff" />
+        <Ionicons name={icon} size={22} color={theme.dark ? theme.ink : theme.white} />
       </View>
     </View>
   );
@@ -190,17 +193,16 @@ function SectionTitle({ children }: { children: string }) {
  * + عنوان وتلميح + عنصر تحكم أو سهم، ومحتوى اختياري تحته.
  * colors: [فاتح، غامق] — الغامق للأيقونة في الوضع الفاتح، والفاتح في الداكن.
  */
-function SettingRow({ icon, colors, label, hint, labelColor, children, below, onPress, last }: {
-  icon: keyof typeof Ionicons.glyphMap; colors: [string, string]; label: string; hint?: string; labelColor?: string;
+function SettingRow({ icon, label, hint, labelColor, children, below, onPress, last }: {
+  icon: keyof typeof Ionicons.glyphMap; label: string; hint?: string; labelColor?: string;
   children?: ReactNode; below?: ReactNode; onPress?: () => void; last?: boolean;
 }) {
   const theme = useTheme();
-  const tint = theme.dark ? colors[0] : colors[1];
   const body = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-        <View style={[styles.rowIcon, { backgroundColor: tint + (theme.dark ? '2e' : '1f') }]}>
-          <Ionicons name={icon} size={19} color={tint} />
+        <View style={[styles.rowIcon, { backgroundColor: theme.primarySoft }]}>
+          <Ionicons name={icon} size={19} color={theme.link} />
         </View>
         <View style={{ flex: 1, gap: 1 }}>
           <AppText variant="label" color={labelColor}>{label}</AppText>
@@ -208,7 +210,7 @@ function SettingRow({ icon, colors, label, hint, labelColor, children, below, on
         </View>
         {children}
         {onPress && !children && (
-          <View style={[styles.chevron, { backgroundColor: theme.surface2 }]}>
+          <View style={[styles.chevron, { backgroundColor: theme.greenTrack }]}>
             <Ionicons name="chevron-forward" size={16} color={theme.muted} style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
           </View>
         )}
@@ -290,10 +292,7 @@ function DeleteAccount({ onCancel, onDeleted }: { onCancel: () => void; onDelete
 }
 
 /** اختيار المظهر: ثلاث معاينات صغيرة لشاشة الهاتف (تلقائي نصف فاتح ونصف داكن) */
-const MINI = {
-  light: { bg: '#f5f8f6', bar: '#087a55', card: '#ffffff', line: '#dce5e0' },
-  dark: { bg: '#0c1210', bar: '#0b5c40', card: '#141c19', line: '#26342e' },
-};
+const MINI = themePreview;
 function ThemePicker({ value, onChange }: { value: ThemePref; onChange: (p: ThemePref) => void }) {
   const { t } = useTranslation();
   const options: { key: ThemePref; label: string }[] = [
@@ -327,7 +326,7 @@ function ThemeTile({ kind, label, selected, onPress }: { kind: ThemePref; label:
       style={{ flex: 1 }}
     >
       <Animated.View style={{ gap: 6, alignItems: 'center', transform: [{ scale }] }}>
-        <View style={[styles.mini, { borderColor: selected ? theme.primary : theme.border, borderWidth: selected ? 2 : 1 }]}>
+        <View style={[styles.mini, { borderColor: selected ? theme.link : theme.border, borderWidth: selected ? 2 : 1 }]}>
           {kind === 'auto' ? (
             <View style={{ flex: 1, flexDirection: 'row', direction: 'ltr' }}>
               <MiniScreen look={MINI.light} />
@@ -336,7 +335,7 @@ function ThemeTile({ kind, label, selected, onPress }: { kind: ThemePref; label:
           ) : <MiniScreen look={MINI[kind]} />}
           {selected && <ThemeCheck />}
         </View>
-        <AppText variant="small" color={selected ? theme.link : theme.foreground2} style={{ fontWeight: selected ? '800' : '600' }}>{label}</AppText>
+        <AppText variant="small" color={selected ? theme.link : theme.foreground2} style={{ fontWeight: selected ? '700' : '500' }}>{label}</AppText>
       </Animated.View>
     </Pressable>
   );
@@ -352,8 +351,8 @@ function ThemeCheck() {
     Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
   }, [pop, reduced]);
   return (
-    <Animated.View style={[styles.check, { backgroundColor: theme.primary, transform: [{ scale: pop }] }]}>
-      <Ionicons name="checkmark" size={12} color="#ffffff" />
+    <Animated.View style={[styles.check, { backgroundColor: theme.primary, borderColor: theme.white, transform: [{ scale: pop }] }]}>
+      <Ionicons name="checkmark" size={12} color={theme.white} />
     </Animated.View>
   );
 }
@@ -387,14 +386,14 @@ function Footer() {
 
 const styles = StyleSheet.create({
   verify: { borderRadius: radius.lg, padding: 14, gap: 12, borderWidth: 1 },
-  verifyIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  group: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  verifyIcon: { width: 42, height: 42, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  group: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
   row: { paddingHorizontal: 14, paddingVertical: 10 },
-  rowIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   chevron: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  mini: { width: '100%', height: 70, borderRadius: 12, overflow: 'hidden' },
-  check: { position: 'absolute', top: 5, end: 5, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#ffffff' },
-  blockedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14 },
+  mini: { width: '100%', height: 70, borderRadius: radius.sm, overflow: 'hidden' },
+  check: { position: 'absolute', top: 5, end: 5, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  blockedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: radius.sm },
   deleteIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  footerLogo: { width: 40, height: 40, borderRadius: 11 },
+  footerLogo: { width: 40, height: 40, borderRadius: radius.sm },
 });

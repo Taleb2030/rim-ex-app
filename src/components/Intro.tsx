@@ -1,7 +1,8 @@
 // شعار ريم-أكس المتحرك: السهمان يدوران دورة تبادل كاملة والعملة (₽|UM) تنبض.
 // Intro: يغطي الشاشة عند فتح التطبيق، يبدأ بنفس صورة شاشة البداية تماماً ثم يتحرك ويختفي.
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import * as SplashScreen from 'expo-splash-screen';
 import { useTranslation } from 'react-i18next';
 import { useReducedMotion } from '@/lib/motion';

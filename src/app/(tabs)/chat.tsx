@@ -1,6 +1,7 @@
 // قائمة المحادثات (02 §6.1): كل صفقة = محادثة، الأحدث أولاً
 import { useCallback, useEffect, useState } from 'react';
-import { Animated, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Animated, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { isRTL } from '@/i18n';
 import { router } from 'expo-router';
@@ -17,7 +18,7 @@ import { must, rpc } from '@/lib/api';
 import { fmtDate, fmtTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { textDir } from '@/lib/textDir';
-import { radius, useTheme } from '@/lib/theme';
+import { radius, useTheme, space } from '@/lib/theme';
 import type { MessageType, ProfileLite, TradeStatus } from '@/lib/types';
 
 type Conversation = {
@@ -33,8 +34,9 @@ type Conversation = {
 export default function ChatListScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  // نقطة الحالة: أخضر للصفقة النشطة، وأخضر داكن 30% لغيرها
   const statusDot: Record<TradeStatus, string> = {
-    active: theme.success, completed: theme.verified, rejected: theme.danger, cancelled: theme.muted, expired: theme.warning,
+    active: theme.green, completed: theme.offlineDot, rejected: theme.offlineDot, cancelled: theme.offlineDot, expired: theme.offlineDot,
   };
   const me = useMe();
   const [refreshing, setRefreshing] = useState(false);
@@ -71,7 +73,7 @@ export default function ChatListScreen() {
           ListEmptyComponent={<EmptyChats text={t('chat.empty')} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} colors={[theme.primary]} />}
           ItemSeparatorComponent={Separator}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+          contentContainerStyle={{ paddingHorizontal: space.page, paddingTop: 4, paddingBottom: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}
           renderItem={({ item: c, index }) => {
             const tr = data?.trades[c.trade_id];
             if (!tr) return null;
@@ -92,7 +94,7 @@ export default function ChatListScreen() {
                   accessibilityRole="button"
                   style={({ pressed }) => [
                     styles.row,
-                    { backgroundColor: unread ? theme.primarySoft : theme.surface, borderColor: unread ? theme.primary + '40' : theme.border },
+                    { backgroundColor: unread ? theme.primarySoft : theme.card, borderColor: theme.border },
                     pressed && { transform: [{ scale: 0.985 }] },
                   ]}
                 >
@@ -100,17 +102,17 @@ export default function ChatListScreen() {
                     <Avatar name={other?.full_name ?? '?'} size={52} />
                     <View
                       accessibilityLabel={t(`tradeStatus.${tr.status}`)}
-                      style={{ position: 'absolute', bottom: 0, end: 0, width: 15, height: 15, borderRadius: 8, backgroundColor: statusDot[tr.status], borderWidth: 2.5, borderColor: unread ? theme.primarySoft : theme.surface }}
+                      style={{ position: 'absolute', bottom: 0, end: 0, width: 15, height: 15, borderRadius: 8, backgroundColor: statusDot[tr.status], borderWidth: 2.5, borderColor: theme.surface }}
                     />
                   </View>
                   <View style={{ flex: 1, gap: 4 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-                        <AppText variant="label" numberOfLines={1} style={{ fontSize: 16, fontWeight: unread ? '800' : '700', flexShrink: 1 }}>{other?.full_name}</AppText>
+                        <AppText variant="label" numberOfLines={1} style={{ fontSize: 16, fontWeight: '700', flexShrink: 1 }}>{other?.full_name}</AppText>
                         {other && <VerifiedMark status={other.status} />}
                       </View>
                       {/* الوقت/التاريخ بالعربية فيه "م/ص" أو اسم الشهر: باتجاه الواجهة لا Num */}
-                      <Text style={{ fontSize: 12, color: unread ? theme.link : theme.muted, fontWeight: unread ? '800' : '400', writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{timeLabel(c.last_at)}</Text>
+                      <Text style={{ fontSize: 12, color: unread ? theme.link : theme.muted, fontWeight: unread ? '700' : '400', writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{timeLabel(c.last_at)}</Text>
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -145,7 +147,7 @@ function UnreadBadge({ count }: { count: number }) {
   }, [count, pop, reduced]);
   return (
     <Animated.View style={[styles.unread, { backgroundColor: theme.primary, transform: [{ scale: pop }] }]}>
-      <Num style={{ color: theme.primaryForeground, fontSize: 12, fontWeight: '800' }}>{count > 99 ? '99+' : count}</Num>
+      <Num style={{ color: theme.primaryForeground, fontSize: 12, fontWeight: '700' }}>{count > 99 ? '99+' : count}</Num>
     </Animated.View>
   );
 }
@@ -167,6 +169,6 @@ function EmptyChats({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 76, borderRadius: radius.lg, borderWidth: 1 },
   unread: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
 });

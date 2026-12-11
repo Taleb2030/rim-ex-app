@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -17,10 +16,15 @@ import { must } from '@/lib/api';
 import { fmtNumber } from '@/lib/format';
 import { useCountUp, useFadeUp, useLoop, useReducedMotion } from '@/lib/motion';
 import { supabase } from '@/lib/supabase';
-import { radius, useTheme } from '@/lib/theme';
+import { radius, space, useTheme } from '@/lib/theme';
+import { Text } from '@/components/Text';
+import { AvatarMenuButton } from '@/components/QuickMenu';
 import type { Currency } from '@/lib/types';
 
 type Sort = 'best' | 'newest';
+
+/** نصف زر التبديل (52) ناقص نصف الفراغ بين المربعين (12) + هامش: لا نص تحت الزر */
+const SWAP_CLEAR = 12 + 26 - 6 + 6;
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -34,6 +38,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const list = useRef<FlatList<OfferWithOwner>>(null);
   const heroIn = useFadeUp();
+  const me = useMe();
 
   const { data, error, loading, reload } = useAsync(async () => {
     const [offers, blocks] = await Promise.all([
@@ -106,7 +111,7 @@ export default function HomeScreen() {
   };
 
   const header = (
-    <View style={{ gap: 18, paddingBottom: 12 }}>
+    <View style={{ gap: space.section, paddingBottom: 12 }}>
       <Animated.View style={[heroIn, parallax]}>
         <Hero tab={tab} onChoose={choose} stats={stats} />
       </Animated.View>
@@ -126,6 +131,7 @@ export default function HomeScreen() {
       scroll={false}
       left={<Image source={require('../../../assets/brand.png')} style={{ width: 42, height: 42, borderRadius: 13 }} accessibilityIgnoresInvertColors />}
       title={<Greeting />}
+      right={<AvatarMenuButton name={me.full_name ?? ''} />}
     >
       <Animated.FlatList
         ref={list}
@@ -136,7 +142,7 @@ export default function HomeScreen() {
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
         ListEmptyComponent={loading && !data ? <Loading /> : <EmptyOffers />}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 28, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+        contentContainerStyle={{ paddingHorizontal: space.page, paddingTop: 4, paddingBottom: 28, maxWidth: 720, width: '100%', alignSelf: 'center' }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} colors={[theme.primary]} />}
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -159,15 +165,15 @@ function Greeting() {
   const first = me.full_name?.trim().split(/\s+/)[0] ?? '';
   return (
     <View style={{ flexShrink: 1 }}>
-      <AppText variant="small" color={theme.muted}>{t(key)}</AppText>
-      <AppText variant="title" numberOfLines={1} style={{ fontSize: 22 }}>{first || t('app.name')}</AppText>
+      <AppText variant="small" color={theme.foreground2} style={{ fontSize: 13, fontWeight: '500' }}>{t(key)}</AppText>
+      <AppText variant="title" numberOfLines={1} style={{ fontSize: 22, fontWeight: '700' }}>{first || t('app.name')}</AppText>
     </View>
   );
 }
 
 type Stats = { bestRub: number | null; bestUm: number | null; openRub: number; openUm: number };
 
-/** البطاقة الرئيسية الزمردية (نظيفة بلا زخارف): أفضل سعر في الاتجاهين، وزر ذهبي في الوسط يبدّل الاتجاه */
+/** البطاقة الرئيسية الخضراء الصلبة: أفضل سعر في الاتجاهين، وزر ذهبي بحد أخضر في الوسط يبدّل الاتجاه */
 function Hero({ tab, onChoose, stats }: { tab: Currency; onChoose: (c: Currency) => void; stats: Stats }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -183,29 +189,26 @@ function Hero({ tab, onChoose, stats }: { tab: Currency; onChoose: (c: Currency)
     Haptics.selectionAsync().catch(() => undefined);
     onChoose(tab === 'RUB' ? 'UM' : 'RUB');
   };
-  const colors = theme.hero;
 
   return (
-    <View style={styles.heroShadow}>
-      <View style={styles.hero}>
-        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+    <View>
+      <View style={[styles.hero, { backgroundColor: theme.hero }]}>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <LiveDot />
-          <AppText variant="label" color="#ffffff" style={{ flex: 1 }}>{t('home.bestNow')}</AppText>
+          <AppText variant="label" color={theme.heroFg} style={{ flex: 1 }}>{t('home.bestNow')}</AppText>
         </View>
 
         <View>
           <View style={{ flexDirection: 'row', gap: 12 }} accessibilityRole="tablist">
-            <RateTile active={tab === 'RUB'} onPress={() => onChoose('RUB')} title={t('home.tabRub')} subtitle={t('home.forRub')} rate={stats.bestRub} count={stats.openRub} />
-            <RateTile active={tab === 'UM'} onPress={() => onChoose('UM')} title={t('home.tabUm')} subtitle={t('home.forUm')} rate={stats.bestUm} count={stats.openUm} />
+            <RateTile side="start" active={tab === 'RUB'} onPress={() => onChoose('RUB')} title={t('home.tabRub')} subtitle={t('home.forRub')} rate={stats.bestRub} count={stats.openRub} />
+            <RateTile side="end" active={tab === 'UM'} onPress={() => onChoose('UM')} title={t('home.tabUm')} subtitle={t('home.forUm')} rate={stats.bestUm} count={stats.openUm} />
           </View>
           {/* زر التبديل الذهبي بين المربعين */}
           <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-            <Pressable onPress={swap} accessibilityRole="button" accessibilityLabel={t('home.swap')} hitSlop={6} style={({ pressed }) => [styles.swap, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}>
-              <LinearGradient colors={['#ffe07a', '#f2b526']} style={[StyleSheet.absoluteFill, { borderRadius: 22 }]} />
+            <Pressable onPress={swap} accessibilityRole="button" accessibilityLabel={t('home.swap')} hitSlop={6} style={({ pressed }) => [styles.swap, { backgroundColor: theme.gold, borderColor: theme.hero, transform: [{ scale: pressed ? 0.92 : 1 }] }]}>
               <Animated.View style={{ transform: [{ rotate }] }}>
-                <Ionicons name="swap-horizontal" size={22} color="#0a5c3e" />
+                <Ionicons name="swap-horizontal" size={22} color={theme.onGold} />
               </Animated.View>
             </Pressable>
           </View>
@@ -232,9 +235,13 @@ function EmptyOffers() {
   );
 }
 
-/** مربع "أفضل سعر" على البطاقة الزمردية: النشط أبيض، والآخر زجاجي شفاف. يقفز قفزة صغيرة حين يصبح نشطاً */
-function RateTile({ active, onPress, title, subtitle, rate, count }: { active: boolean; onPress: () => void; title: string; subtitle: string; rate: number | null; count: number }) {
+/**
+ * مربع "أفضل سعر" على البطاقة الخضراء: النشط بطاقة بيضاء، والآخر كريمي 10% بحد كريمي رفيع.
+ * side: جهة المربع، فتُضاف مسافة على الجهة المجاورة لزر التبديل حتى لا يقع نص تحته. يقفز قفزة صغيرة حين يصبح نشطاً
+ */
+function RateTile({ side, active, onPress, title, subtitle, rate, count }: { side: 'start' | 'end'; active: boolean; onPress: () => void; title: string; subtitle: string; rate: number | null; count: number }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const reduced = useReducedMotion();
   const shown = useCountUp(rate);
   const [pop] = useState(() => new Animated.Value(1));
@@ -243,19 +250,28 @@ function RateTile({ active, onPress, title, subtitle, rate, count }: { active: b
     pop.setValue(0.94);
     Animated.spring(pop, { toValue: 1, friction: 5, tension: 160, useNativeDriver: true }).start();
   }, [active, pop, reduced]);
-  const fg = active ? '#0a5c3e' : '#ffffff';
-  const fg2 = active ? '#2c4a3d' : '#ffffff';
+  const fg = active ? theme.ink : theme.heroFg;
+  const fg2 = active ? theme.green : theme.heroFg2;
+  // السعر: أخضر داكن على البطاقة البيضاء، وذهبي على الأخضر
+  const rateColor = active ? theme.ink : theme.gold;
   return (
     <Animated.View style={{ flex: 1, transform: [{ scale: pop }] }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
-        style={({ pressed }) => [styles.tile, active ? styles.tileActive : styles.tileIdle, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+        style={({ pressed }) => [
+          styles.tile,
+          side === 'start' ? { paddingEnd: SWAP_CLEAR } : { paddingStart: SWAP_CLEAR },
+          active ? { backgroundColor: theme.white, borderColor: theme.white } : { backgroundColor: theme.heroCream, borderColor: theme.heroCreamBorder },
+          { transform: [{ scale: pressed ? 0.97 : 1 }] },
+        ]}
       >
         <AppText variant="label" color={fg} numberOfLines={1}>{title}</AppText>
         <AppText variant="small" color={fg2} style={{ fontSize: 11 }} numberOfLines={1}>{subtitle}</AppText>
-        <Num style={{ color: fg, fontSize: 26, fontWeight: '800', letterSpacing: -0.5, marginTop: 6, textAlign: 'auto' }}>{shown == null ? '—' : fmtNumber(shown, 2)}</Num>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: rateColor, fontSize: 40, lineHeight: 50, fontWeight: '700', letterSpacing: -0.5, marginTop: 4, writingDirection: 'ltr', textAlign: 'auto' }}>
+          {shown == null ? '—' : fmtNumber(shown, 2)}
+        </Text>
         {/* الوحدة وعدد العروض سطران منفصلان: لا نخلط "أوقية / 1 روبل · 5 عروض" في نص واحد */}
         {rate == null ? (
           <AppText variant="small" color={fg2} style={{ fontSize: 11 }} numberOfLines={2}>{t('home.noOpen')}</AppText>
@@ -272,17 +288,18 @@ function RateTile({ active, onPress, title, subtitle, rate, count }: { active: b
 
 /** نقطة "مباشر" تنبض بهدوء: الأسعار تتحدث لحظياً */
 function LiveDot() {
+  const theme = useTheme();
   const v = useLoop(1100);
   return (
     <View style={{ width: 10, height: 10, alignItems: 'center', justifyContent: 'center' }} accessible={false}>
       <Animated.View
         style={{
-          position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: '#ffe07a',
+          position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: theme.gold,
           opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
           transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] }) }],
         }}
       />
-      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#ffe07a' }} />
+      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.gold }} />
     </View>
   );
 }
@@ -299,19 +316,14 @@ function CountPill({ count }: { count: number }) {
   }, [count, pop, reduced]);
   return (
     <Animated.View style={{ backgroundColor: theme.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, transform: [{ scale: pop }] }}>
-      <Num style={{ color: theme.link, fontWeight: '800', fontSize: 13 }}>{fmtNumber(count, 0)}</Num>
+      <Num style={{ color: theme.link, fontWeight: '700', fontSize: 13 }}>{fmtNumber(count, 0)}</Num>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   hero: { borderRadius: radius.xl, padding: 16, overflow: 'hidden' },
-  tile: { flex: 1, gap: 2, borderRadius: radius.lg, padding: 12, minHeight: 128 },
-  tileActive: { backgroundColor: '#ffffff', shadowColor: '#022b1c', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  tileIdle: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  swap: {
-    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)',
-    shadowColor: '#022b1c', shadowOpacity: 0.18, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 3,
-  },
+  tile: { flex: 1, gap: 2, borderRadius: radius.lg, borderWidth: 1, padding: 12, minHeight: 140 },
+  // 44 للمس + حد أخضر 4px من كل جهة
+  swap: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 4 },
 });

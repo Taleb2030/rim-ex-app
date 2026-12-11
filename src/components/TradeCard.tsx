@@ -1,6 +1,7 @@
 // بطاقة الصفقة الثابتة تحت رأس المحادثة (02 §6.2)
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -72,7 +73,7 @@ export function TradeCard({ trade, have, meId, otherName, onChanged }: Props) {
 
   return (
     <View style={{ paddingHorizontal: 10, paddingTop: 8 }}>
-      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
         <Pressable onPress={() => setCollapsed((c) => !c)} style={styles.row} accessibilityRole="button" accessibilityState={{ expanded: !collapsed }}>
           {/* كل رقم وكل كلمة عنصر مستقل في صف: الترتيب يتبع اتجاه الواجهة ولا يختلط النص العربي بالأرقام */}
           <View style={{ flex: 1, gap: 2 }}>
@@ -123,9 +124,9 @@ export function TradeCard({ trade, have, meId, otherName, onChanged }: Props) {
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 }}>
               {active && !myConfirmed && (
-                <Pressable onPress={() => setDialog('confirm')} style={({ pressed }) => [styles.action, { backgroundColor: theme.success, opacity: pressed ? 0.85 : 1 }]}>
-                  <Ionicons name="checkmark-circle" size={18} color="#fff" />
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>{t('tradeCard.confirm')}</Text>
+                <Pressable onPress={() => setDialog('confirm')} style={({ pressed }) => [styles.action, { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 }]}>
+                  <Ionicons name="checkmark-circle" size={18} color={theme.primaryForeground} />
+                  <Text style={{ color: theme.primaryForeground, fontWeight: '700' }}>{t('tradeCard.confirm')}</Text>
                 </Pressable>
               )}
               {active && (
@@ -148,7 +149,7 @@ export function TradeCard({ trade, have, meId, otherName, onChanged }: Props) {
               </View>
             )}
             {trade.status === 'completed' && !!myRating && (
-              <AppText variant="small" color={theme.muted} style={{ marginTop: 6 }}>{t('tradeCard.rated')} · <Text style={{ color: '#f59e0b' }}>{'★'.repeat(myRating)}</Text></AppText>
+              <AppText variant="small" color={theme.muted} style={{ marginTop: 6 }}>{t('tradeCard.rated')} · <Text style={{ color: theme.gold }}>{'★'.repeat(myRating)}</Text></AppText>
             )}
             {reported && <View style={{ marginTop: 8 }}><Notice tone="success">{t('tradeCard.reported')}</Notice></View>}
           </FadeIn>
@@ -197,12 +198,12 @@ export function TradeCard({ trade, have, meId, otherName, onChanged }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 12, shadowColor: '#0f2421', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  card: { borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pieces: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4 },
   amount: { fontSize: 14, fontWeight: '700' },
   sub: { fontSize: 12 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   box: { flex: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 8, gap: 2 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.sm, paddingHorizontal: 14, minHeight: 40 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.sm, paddingHorizontal: 14, minHeight: 44 },
 });

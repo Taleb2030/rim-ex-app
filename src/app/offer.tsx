@@ -1,7 +1,7 @@
 // عرض جديد / تعديل عرض (02 §5.1، A10). للموثَّقين فقط. /offer أو /offer?id=...
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -154,10 +154,10 @@ function OfferForm({ existing }: { existing: Existing | null }) {
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               onPress={() => { Haptics.selectionAsync().catch(() => undefined); setPartial(o.value); }}
-              style={({ pressed }) => [styles.option, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.surface, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+              style={({ pressed }) => [styles.option, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.card, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
             >
-              <View style={[styles.optionIcon, { backgroundColor: on ? theme.primary : theme.surface2 }]}>
-                <Ionicons name={o.icon} size={20} color={on ? '#ffffff' : theme.muted} />
+              <View style={[styles.optionIcon, { backgroundColor: on ? theme.primary : theme.greenTrack }]}>
+                <Ionicons name={o.icon} size={20} color={on ? theme.primaryForeground : theme.muted} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="label">{o.label}</AppText>
@@ -197,7 +197,7 @@ function StepTitle({ n, children }: { n: number; children: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={[styles.stepNum, { backgroundColor: theme.primary }]}>
-        <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 13 }}>{n}</Text>
+        <Text style={{ color: theme.primaryForeground, fontWeight: '700', fontSize: 13 }}>{n}</Text>
       </View>
       <AppText variant="label" style={{ flex: 1 }}>{children}</AppText>
     </View>
@@ -215,47 +215,46 @@ function CurrencyTile({ currency, on, label, onPress }: { currency: Currency; on
       accessibilityState={{ checked: on }}
       style={({ pressed }) => [
         styles.tile,
-        { backgroundColor: on ? theme.primarySoft : theme.surface, borderColor: on ? theme.primary : theme.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
+        { backgroundColor: on ? theme.primarySoft : theme.card, borderColor: on ? theme.link : theme.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}
     >
-      <View style={[styles.tileChip, { backgroundColor: rub ? '#087a55' : '#f2b526' }]}>
-        <Text style={{ color: rub ? '#ffffff' : '#0a5c3e', fontWeight: '800', fontSize: rub ? 26 : 18 }}>{rub ? '₽' : 'UM'}</Text>
+      <View style={[styles.tileChip, { backgroundColor: rub ? theme.green : theme.gold }]}>
+        <Text style={{ color: rub ? theme.white : theme.onGold, fontWeight: '700', fontSize: rub ? 26 : 18 }}>{rub ? '₽' : 'UM'}</Text>
       </View>
       <AppText variant="label" style={{ textAlign: 'center' }}>{label}</AppText>
-      {on && <Ionicons name="checkmark-circle" size={22} color={theme.primary} style={{ position: 'absolute', top: 8, end: 8 }} />}
+      {on && <Ionicons name="checkmark-circle" size={22} color={theme.link} style={{ position: 'absolute', top: 8, end: 8 }} />}
     </Pressable>
   );
 }
 
 function MiniChip({ currency }: { currency: Currency }) {
+  const theme = useTheme();
   const rub = currency === 'RUB';
   return (
-    <View style={[styles.miniChip, { backgroundColor: rub ? '#087a55' : '#f2b526' }]}>
-      <Text style={{ color: rub ? '#ffffff' : '#0a5c3e', fontWeight: '800', fontSize: rub ? 20 : 14 }}>{rub ? '₽' : 'UM'}</Text>
+    <View style={[styles.miniChip, { backgroundColor: rub ? theme.green : theme.gold }]}>
+      <Text style={{ color: rub ? theme.white : theme.onGold, fontWeight: '700', fontSize: rub ? 20 : 14 }}>{rub ? '₽' : 'UM'}</Text>
     </View>
   );
 }
 
-/** معاينة حية للعرض: تعطي ← تحصل على، على بطاقة زمردية */
+/** معاينة حية للعرض: تعطي ← تحصل على، على بطاقة خضراء صلبة */
 function Preview({ have, amount, rate }: { have: Currency; amount: number; rate: number }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const other = otherCurrency(have);
-  const colors = theme.hero;
   return (
-    <View style={styles.previewShadow}>
-      <View style={styles.preview}>
-        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+    <View>
+      <View style={[styles.preview, { backgroundColor: theme.hero }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 13 }}>{t('offerForm.preview')}</Text>
-          <View style={{ backgroundColor: 'rgba(255,224,122,0.2)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
-            <Text style={{ color: '#ffe07a', fontWeight: '800', fontSize: 12 }}>{t('home.rate', { rate: fmtNumber(rate, 4) })}</Text>
+          <Text style={{ color: theme.heroFg, fontWeight: '700', fontSize: 13 }}>{t('offerForm.preview')}</Text>
+          <View style={{ backgroundColor: theme.gold, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <Text style={{ color: theme.onGold, fontWeight: '700', fontSize: 12 }}>{t('home.rate', { rate: fmtNumber(rate, 4) })}</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <PreviewSide label={t('offerForm.youGive')} value={amount} currency={have} />
-          <View style={styles.previewArrow}>
-            <Ionicons name="arrow-forward" size={18} color="#0a5c3e" style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
+          <View style={[styles.previewArrow, { backgroundColor: theme.gold }]}>
+            <Ionicons name="arrow-forward" size={18} color={theme.onGold} style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
           </View>
           <PreviewSide label={t('offerForm.youGet')} value={counterAmount(have, amount, rate)} currency={other} />
         </View>
@@ -266,10 +265,11 @@ function Preview({ have, amount, rate }: { have: Currency; amount: number; rate:
 
 function PreviewSide({ label, value, currency }: { label: string; value: number; currency: Currency }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   return (
-    <View style={styles.previewSide}>
-      <Text style={{ color: '#ffffff', fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: '#ffffff', fontSize: 18, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+    <View style={[styles.previewSide, { backgroundColor: theme.heroCream, borderColor: theme.heroCreamBorder }]}>
+      <Text style={{ color: theme.heroFg2, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: theme.heroFg, fontSize: 18, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         <Num>{fmtNumber(value)}</Num> {t(`currency.${currency}`)}
       </Text>
     </View>
@@ -279,17 +279,15 @@ function PreviewSide({ label, value, currency }: { label: string; value: number;
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.lg, borderWidth: 1, padding: 16, gap: 12,
-    shadowColor: '#0e231b', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1,
   },
   stepNum: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   tile: { flex: 1, alignItems: 'center', gap: 10, paddingVertical: 18, paddingHorizontal: 10, borderRadius: radius.lg, borderWidth: 2 },
-  tileChip: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  tileChip: { width: 58, height: 58, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   miniChip: { width: 52, height: 58, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   eq: { height: 58, borderRadius: radius.md, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.md, padding: 12, borderWidth: 1.5 },
-  optionIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  previewShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  optionIcon: { width: 40, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   preview: { borderRadius: radius.xl, padding: 16, gap: 14, overflow: 'hidden' },
-  previewSide: { flex: 1, gap: 4, padding: 12, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  previewArrow: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#ffe07a', alignItems: 'center', justifyContent: 'center' },
+  previewSide: { flex: 1, gap: 4, padding: 12, borderRadius: radius.sm, borderWidth: 1 },
+  previewArrow: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 });

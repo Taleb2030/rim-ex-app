@@ -1,10 +1,10 @@
-// شريط التنقل السفلي: بطاقة عائمة بزوايا دائرية، والقسم النشط داخل كبسولة زمردية
+// شريط التنقل السفلي: أبيض بحد علوي رفيع، والقسم النشط داخل كبسولة خضراء صلبة
 // تظهر بحركة نابضة. يتبع اتجاه اللغة تلقائياً (في العربية يبدأ "الرئيسية" من اليمين).
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/lib/theme';
@@ -30,8 +30,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const [menuOpen, setMenuOpen] = useState(false);
   const onMenuScreen = MENU_ROUTES.has(state.routes[state.index]?.name ?? '');
   return (
-    <View style={{ backgroundColor: theme.background, paddingHorizontal: 14, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10) }}>
-      <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: theme.surface, borderColor: theme.border, shadowOpacity: theme.dark ? 0.45 : 0.12 }]}>
+    <View style={{ backgroundColor: theme.nav, borderTopWidth: 1, borderTopColor: theme.border, paddingHorizontal: 8, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) }}>
+      <View accessibilityRole="tablist" style={styles.bar}>
         {state.routes.map((route, index) => {
           if (MENU_ROUTES.has(route.name)) return null;
           const { options } = descriptors[route.key];
@@ -81,7 +81,6 @@ function Tab({ label, icons, badge, focused, onPress, onLongPress, role = 'tab' 
     Animated.spring(v, { toValue: focused ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 9 }).start();
   }, [focused, reduced, v]);
 
-  const gradient = theme.button;
   return (
     <Pressable
       onPress={onPress}
@@ -94,33 +93,30 @@ function Tab({ label, icons, badge, focused, onPress, onLongPress, role = 'tab' 
       <View style={styles.iconWrap}>
         {/* الكبسولة الزمردية خلف أيقونة القسم النشط */}
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: v, transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
-          <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pill} />
+          <View style={[styles.pill, { backgroundColor: theme.primary }]} />
         </Animated.View>
         <Animated.View style={{ transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
-          <Ionicons name={focused ? icons[1] : icons[0]} size={22} color={focused ? '#ffffff' : theme.muted} />
+          <Ionicons name={focused ? icons[1] : icons[0]} size={22} color={focused ? theme.primaryForeground : theme.navInactive} />
         </Animated.View>
         {badge !== undefined && (
-          <View style={[styles.badge, { borderColor: theme.surface }]}>
-            <Text style={styles.badgeText}>{badge}</Text>
+          <View style={[styles.badge, { backgroundColor: theme.gold, borderColor: theme.nav }]}>
+            <Text style={[styles.badgeText, { color: theme.onGold }]}>{badge}</Text>
           </View>
         )}
       </View>
-      <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: focused ? '800' : '600', color: focused ? theme.link : theme.muted }}>{label}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: focused ? '700' : '500', color: focused ? theme.link : theme.navInactive }}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row', borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 6, paddingVertical: 7,
-    shadowColor: '#0e231b', shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 10,
-  },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 52 },
+  bar: { flexDirection: 'row' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 56 },
   iconWrap: { width: 58, height: 32, alignItems: 'center', justifyContent: 'center' },
-  pill: { flex: 1, borderRadius: 16 },
+  pill: { flex: 1, borderRadius: 999 },
   badge: {
     position: 'absolute', top: -5, end: 4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: '#dc2626', borderWidth: 2,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 2,
   },
-  badgeText: { color: '#ffffff', fontSize: 10.5, fontWeight: '800' },
+  badgeText: { fontSize: 11, fontWeight: '700' },
 });

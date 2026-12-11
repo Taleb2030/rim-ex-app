@@ -1,18 +1,17 @@
 // مكوّنات واجهة مشتركة للتطبيق (نفس روح الموقع: ألوان، زوايا، مساحات لمس كبيرة)
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
-  View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
+  ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { AppError } from '@/lib/api';
 import { fmtClock, fmtNumber, toNewUm } from '@/lib/format';
 import type { Currency, OfferStatus, TradeStatus, UserStatus } from '@/lib/types';
 import { textDir } from '@/lib/textDir';
-import { radius, useTheme } from '@/lib/theme';
+import { TOUCH, radius, useTheme } from '@/lib/theme';
 import { LANGS, isRTL, setLanguage, type Lang } from '@/i18n';
 import { setThemePref } from '@/lib/appearance';
 import { useReducedMotion } from '@/lib/motion';
@@ -56,7 +55,11 @@ export function useTakingLong(active: boolean, ms: number): boolean {
 
 // ───────────── الأزرار ─────────────
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/**
+ * primary: أخضر صلب · gold: ذهبي صلب بنص أخضر داكن ("عرض جديد") · secondary/outline: أبيض بحد أخضر
+ * danger: حد أخضر داكن بلا أحمر (الإلغاء، مع خطوة التأكيد كما هي) · ghost: نص فقط
+ */
+type ButtonVariant = 'primary' | 'gold' | 'secondary' | 'outline' | 'ghost' | 'danger';
 
 export function Button({ title, onPress, variant = 'secondary', loading, disabled, icon, style }: {
   title: string; onPress?: () => void; variant?: ButtonVariant; loading?: boolean; disabled?: boolean;
@@ -65,9 +68,11 @@ export function Button({ title, onPress, variant = 'secondary', loading, disable
   const theme = useTheme();
   const palette = {
     primary: { bg: theme.primary, fg: theme.primaryForeground, border: theme.primary },
+    gold: { bg: theme.gold, fg: theme.onGold, border: theme.gold },
     secondary: { bg: theme.surface, fg: theme.foreground, border: theme.border },
+    outline: { bg: theme.surface, fg: theme.link, border: theme.link },
     ghost: { bg: 'transparent', fg: theme.foreground2, border: 'transparent' },
-    danger: { bg: theme.dangerSoft, fg: theme.danger, border: 'transparent' },
+    danger: { bg: 'transparent', fg: theme.danger, border: theme.danger },
   }[variant];
   const off = disabled || loading;
   const { t } = useTranslation();
@@ -82,17 +87,9 @@ export function Button({ title, onPress, variant = 'secondary', loading, disable
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: palette.bg, borderColor: palette.border, opacity: off ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed && !off ? 0.98 : 1 }] },
-        variant === 'primary' && [styles.shadow, { shadowColor: theme.primary, shadowOpacity: off ? 0 : 0.3, shadowRadius: 12 }],
         style,
       ]}
     >
-      {variant === 'primary' && (
-        <LinearGradient
-          colors={theme.button}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]}
-        />
-      )}
       {loading ? <ActivityIndicator color={palette.fg} /> : icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
       <Text style={[styles.buttonText, { color: palette.fg }]} numberOfLines={1}>{slow ? t('network.stillWorking') : title}</Text>
     </Pressable>
@@ -159,7 +156,7 @@ export function Field({ label, hint, error, invalid, ltr, style, value, icon, se
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
-  return <View style={[styles.card, styles.shadow, { backgroundColor: theme.surface, borderColor: theme.border }, style]}>{children}</View>;
+  return <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }, style]}>{children}</View>;
 }
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warning' | 'danger' | 'success'; children: ReactNode }) {
@@ -232,12 +229,13 @@ export type Tone = 'slate' | 'teal' | 'blue' | 'amber' | 'green' | 'red';
 
 export function Badge({ tone = 'slate', children }: { tone?: Tone; children: ReactNode }) {
   const theme = useTheme();
+  // كل النغمات من الألوان الثلاثة: أخضر 10%، ذهبي 28%، أو أخضر داكن خافت
   const [bg, fg] = {
-    slate: [theme.surface2, theme.foreground2], teal: [theme.primarySoft, theme.link], blue: [theme.infoSoft, theme.verified],
-    amber: [theme.warningSoft, theme.warning], green: [theme.successSoft, theme.success], red: [theme.dangerSoft, theme.danger],
+    slate: [theme.greenTrack, theme.foreground2], teal: [theme.greenSoft, theme.link], blue: [theme.greenSoft, theme.link],
+    amber: [theme.goldSoft, theme.accentText], green: [theme.greenSoft, theme.link], red: [theme.dangerSoft, theme.danger],
   }[tone];
   return (
-    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' }}>
+    <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' }}>
       <Text style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{children}</Text>
     </View>
   );
@@ -274,11 +272,12 @@ export function OfferStatusBadge({ status }: { status: OfferStatus }) {
 
 /** اختيار النجوم 1-5 */
 export function StarInput({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled?: boolean }) {
+  const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 4, direction: 'ltr' }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Pressable key={n} disabled={disabled} onPress={() => onChange(n)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${n}`}>
-          <Ionicons name={n <= value ? 'star' : 'star-outline'} size={30} color="#f59e0b" />
+        <Pressable key={n} disabled={disabled} onPress={() => onChange(n)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${n}`} style={{ minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={n <= value ? 'star' : 'star-outline'} size={30} color={theme.gold} />
         </Pressable>
       ))}
     </View>
@@ -337,7 +336,7 @@ export function Stars({ avg, count }: { avg: number; count: number }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-      <Ionicons name="star" size={12} color="#f59e0b" />
+      <Ionicons name="star" size={12} color={theme.gold} />
       {/* رقمان منفصلان: في نص واحد بلا حروف تنقلب الأقواس في العربية ")3(" */}
       <Num style={{ color: theme.foreground2, fontSize: 12 }}>{fmtNumber(avg, 1)}</Num>
       <Num style={{ color: theme.muted, fontSize: 12 }}>({count})</Num>
@@ -345,21 +344,13 @@ export function Stars({ avg, count }: { avg: number; count: number }) {
   );
 }
 
-// تدرجات الصور الرمزية (يُختار واحد ثابت حسب الاسم). كل منها يحقق تبايناً كافياً مع الحرف الأبيض
-const AVATAR_GRADIENTS = [
-  ['#087a55', '#055a3d'], ['#2563eb', '#1e40af'], ['#7c3aed', '#5b21b6'],
-  ['#db2777', '#9d174d'], ['#c2410c', '#7c2d12'], ['#0e7490', '#164e63'],
-] as const;
-
+/** صورة رمزية: دائرة خضراء 10% وحرف الاسم الأول بالأخضر (نفس اللون للجميع) */
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+  const theme = useTheme();
   const letter = (name.trim()[0] ?? '?').toUpperCase();
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const colors = AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length];
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: size * 0.42 }}>{letter}</Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft }}>
+      <Text style={{ color: theme.link, fontWeight: '700', fontSize: size * 0.42 }}>{letter}</Text>
     </View>
   );
 }
@@ -389,18 +380,15 @@ export function Segmented<K extends string>({ value, onChange, options }: { valu
     <View
       accessibilityRole="radiogroup"
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', gap: SEG_GAP, padding: SEG_PAD, borderRadius: radius.md, backgroundColor: theme.surface2 }}
+      style={{ flexDirection: 'row', gap: SEG_GAP, padding: SEG_PAD, borderRadius: radius.pill, backgroundColor: theme.greenTrack }}
     >
       {segment > 0 && (
         <Animated.View
           pointerEvents="none"
-          style={[
-            styles.shadow,
-            {
-              position: 'absolute', top: SEG_PAD, bottom: SEG_PAD, start: SEG_PAD, width: segment, borderRadius: radius.sm, backgroundColor: theme.surface,
-              transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, step] }) }],
-            },
-          ]}
+          style={{
+            position: 'absolute', top: SEG_PAD, bottom: SEG_PAD, start: SEG_PAD, width: segment, borderRadius: radius.pill, backgroundColor: theme.surface,
+            transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, step] }) }],
+          }}
         />
       )}
       {options.map((o) => {
@@ -412,9 +400,9 @@ export function Segmented<K extends string>({ value, onChange, options }: { valu
             accessibilityState={{ checked: on }}
             onPress={() => { if (!on) Haptics.selectionAsync().catch(() => undefined); onChange(o.key); }}
             // قبل قياس العرض نلوّن الخيار نفسه، ثم تتولى الخلفية المنزلقة
-            style={[{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm }, on && !segment && [{ backgroundColor: theme.surface }, styles.shadow]]}
+            style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: TOUCH, borderRadius: radius.pill }, on && !segment && { backgroundColor: theme.surface }]}
           >
-            <Text style={{ color: on ? theme.foreground : theme.foreground2, fontSize: 13, fontWeight: on ? '700' : '600' }}>{o.label}</Text>
+            <Text style={{ color: theme.foreground2, fontSize: 14, fontWeight: on ? '700' : '500' }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -432,12 +420,12 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView style={{ flex: 1, direction: isRTL() ? 'rtl' : 'ltr' }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(5,15,14,0.45)' }} onPress={onClose} accessibilityLabel={t('common.close')} />
-        <View style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <Pressable style={{ flex: 1, backgroundColor: theme.scrim }} onPress={onClose} accessibilityLabel={t('common.close')} />
+        <View style={[styles.sheet, { backgroundColor: theme.sheet, paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={[styles.grabber, { backgroundColor: theme.border }]} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <AppText variant="heading" style={{ flex: 1 }}>{title}</AppText>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.close')}>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.close')} style={{ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="close" size={24} color={theme.muted} />
             </Pressable>
           </View>
@@ -477,7 +465,7 @@ export function ThemeButton() {
       style={({ pressed }) => [styles.themeButton, { backgroundColor: theme.surface2, borderColor: theme.border, opacity: pressed ? 0.8 : 1 }]}
     >
       <Animated.View style={{ transform: [{ rotate }] }}>
-        <Ionicons name={theme.dark ? 'sunny-outline' : 'moon-outline'} size={19} color={theme.dark ? '#f2c14e' : theme.foreground2} />
+        <Ionicons name={theme.dark ? 'sunny-outline' : 'moon-outline'} size={19} color={theme.dark ? theme.gold : theme.foreground2} />
       </Animated.View>
     </Pressable>
   );
@@ -500,8 +488,8 @@ export function LanguageButton() {
         <Text style={{ color: theme.foreground2, fontWeight: '600' }}>{SHORT[current]}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={[styles.backdrop, { direction: isRTL() ? 'rtl' : 'ltr' }]} onPress={() => setOpen(false)}>
-          <View style={[styles.menu, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Pressable style={[styles.backdrop, { backgroundColor: theme.scrim, direction: isRTL() ? 'rtl' : 'ltr' }]} onPress={() => setOpen(false)}>
+          <View style={[styles.menu, { backgroundColor: theme.sheet, borderColor: theme.border }]}>
             {LANGS.map((l) => (
               <Pressable
                 key={l}
@@ -525,12 +513,11 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 15, fontWeight: '700' },
   inputBox: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.md },
   input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16 },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: 18 },
-  shadow: { shadowColor: '#0f2421', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  themeButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
-  langButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
-  backdrop: { flex: 1, backgroundColor: 'rgba(5,15,14,0.45)', justifyContent: 'center', padding: 32 },
-  menu: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: 6, gap: 2 },
+  card: { borderRadius: radius.lg, borderWidth: 1, padding: 18 },
+  themeButton: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  langButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: TOUCH, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  backdrop: { flex: 1, justifyContent: 'center', padding: 32 },
+  menu: { borderRadius: radius.lg, borderWidth: 1, padding: 6, gap: 2 },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 20, paddingTop: 8, maxHeight: '88%', width: '100%', maxWidth: 560, alignSelf: 'center' },
   grabber: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 10 },
   menuItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14 },

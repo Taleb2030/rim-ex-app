@@ -2,8 +2,9 @@
 // لا يوجد خيار حذف أو تعديل إطلاقاً.
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Animated, PanResponder, Pressable, StyleSheet, Text, TextInput, View, type GestureResponderEvent,
+  ActivityIndicator, Animated, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { isRTL } from '@/i18n';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -18,7 +19,7 @@ import { AppError } from '@/lib/api';
 import { useLoop, useReducedMotion } from '@/lib/motion';
 import { fmtClock, fmtTime } from '@/lib/format';
 import { textDir } from '@/lib/textDir';
-import { useTheme } from '@/lib/theme';
+import { useTheme, type Theme } from '@/lib/theme';
 import type { Message } from '@/lib/types';
 import { MAX_IMAGE_BYTES, MAX_VOICE_BYTES, MAX_VOICE_SECONDS, compressImage, fileSize, openSettings, pickImages, type LocalFile } from '@/services/media';
 
@@ -48,7 +49,8 @@ const secondsSince = (start: number) => (now() - start) / 1000;
 const isFresh = (m: ChatMessage) => !!m.local || now() - new Date(m.created_at).getTime() < 4000;
 
 /** ألوان فقاعتي (زمردية بنص أبيض) وفقاعة الطرف الآخر */
-const MINE = { fg: '#ffffff', meta: '#d6f4e3', quoteBg: 'rgba(255,255,255,0.16)', quoteName: '#ffe07a', quoteText: 'rgba(255,255,255,0.92)' };
+/** ألوان فقاعتي (فوق الأخضر): أبيض، وذهبي للاقتباس وعلامة القراءة */
+const mineColors = (theme: Theme) => ({ fg: theme.white, meta: theme.heroFg2, quoteBg: theme.heroTile, quoteName: theme.gold, quoteText: theme.heroFg2 });
 
 export function preview(m: Pick<Message, 'type' | 'body'>, t: (k: string) => string): string {
   if (m.type === 'image') return `📷 ${t('chat.image')}`;
@@ -68,6 +70,7 @@ async function playbackMode() {
 
 export function VoicePlayer({ src, duration, mine }: { src?: string; duration: number | null; mine: boolean }) {
   const theme = useTheme();
+  const MINE = mineColors(theme);
   const player = useAudioPlayer(src ? { uri: src } : null, { updateInterval: 200 });
   const status = useAudioPlayerStatus(player);
   const [width, setWidth] = useState(1);
@@ -91,18 +94,18 @@ export function VoicePlayer({ src, duration, mine }: { src?: string; duration: n
         onPress={toggle}
         disabled={!src}
         accessibilityRole="button"
-        style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? '#ffffff' : theme.primary, opacity: src ? 1 : 0.4 }}
+        style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? theme.white : theme.primary, opacity: src ? 1 : 0.4 }}
       >
-        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color={mine ? '#087a55' : '#fff'} style={status.playing ? undefined : { marginLeft: 2 }} />
+        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color={mine ? theme.green : theme.primaryForeground} style={status.playing ? undefined : { marginLeft: 2 }} />
       </Pressable>
       <View style={{ flex: 1, gap: 4 }}>
         <Pressable
           onLayout={(e) => setWidth(e.nativeEvent.layout.width || 1)}
           onPress={(e) => { if (status.duration) player.seekTo((e.nativeEvent.locationX / width) * status.duration).catch(() => undefined); }}
           hitSlop={10}
-          style={{ height: 5, borderRadius: 3, backgroundColor: mine ? 'rgba(255,255,255,0.3)' : theme.dark ? 'rgba(255,255,255,0.18)' : 'rgba(15,36,33,0.15)' }}
+          style={{ height: 5, borderRadius: 3, backgroundColor: mine ? theme.heroTileActive : theme.greenSoft }}
         >
-          <View style={{ height: 5, borderRadius: 3, width: `${progress * 100}%`, backgroundColor: mine ? '#ffe07a' : theme.primary }} />
+          <View style={{ height: 5, borderRadius: 3, width: `${progress * 100}%`, backgroundColor: mine ? theme.gold : theme.primary }} />
         </Pressable>
         <Num style={{ color: mine ? MINE.meta : theme.chatMeta, fontSize: 11 }}>{fmtClock(status.playing || status.currentTime ? status.currentTime : duration ?? 0)}</Num>
       </View>
@@ -130,6 +133,7 @@ type BubbleProps = {
 export function MessageBubble({ m, mine, first = true, mediaUrl, replied, repliedName, onReply, onJump, onRetry, onImage, highlight }: BubbleProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const MINE = mineColors(theme);
   const canReply = !m.local;
   const [dx] = useState(() => new Animated.Value(0));
   const reply = useRef({ m, onReply, canReply });
@@ -179,7 +183,7 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
   const cornerStyle = first ? (mine ? { borderTopEndRadius: 6 } : { borderTopStartRadius: 6 }) : null;
 
   return (
-    <Animated.View style={[{ alignItems: mine ? 'flex-end' : 'flex-start', borderRadius: 12, backgroundColor: highlight ? theme.primary + '26' : 'transparent' }, enter]}>
+    <Animated.View style={[{ alignItems: mine ? 'flex-end' : 'flex-start', borderRadius: 12, backgroundColor: highlight ? theme.greenSoft : 'transparent' }, enter]}>
       <Animated.View {...pan.panHandlers} style={{ maxWidth: '82%', transform: [{ translateX: dx }] }}>
         <Pressable
           onLongPress={canReply ? () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined); onReply(m); } : undefined}
@@ -192,7 +196,7 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
           ]}
         >
           {replied && (
-            <Pressable onPress={() => onJump(replied.id)} style={[styles.quote, { borderStartColor: mine ? MINE.quoteName : theme.primary, backgroundColor: mine ? MINE.quoteBg : theme.dark ? 'rgba(255,255,255,0.07)' : 'rgba(15,36,33,0.06)' }]}>
+            <Pressable onPress={() => onJump(replied.id)} style={[styles.quote, { borderStartColor: mine ? MINE.quoteName : theme.primary, backgroundColor: mine ? MINE.quoteBg : theme.greenTrack }]}>
               <Text style={{ color: mine ? MINE.quoteName : theme.link, fontWeight: '700', fontSize: 12 }}>{repliedName}</Text>
               <Text numberOfLines={1} style={{ color: mine ? MINE.quoteText : theme.foreground2, fontSize: 12, writingDirection: dirOf(replied.body), textAlign: alignFor(dirOf(replied.body)) }}>{preview(replied, t)}</Text>
             </Pressable>
@@ -221,8 +225,8 @@ export function MessageBubble({ m, mine, first = true, mediaUrl, replied, replie
             <Text style={{ color: meta, fontSize: 11, writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{fmtTime(m.created_at, i18n.language)}</Text>
             {mine && (
               m.local?.status === 'sending' ? <Ionicons name="time-outline" size={13} color={meta} accessibilityLabel={t('chat.sending')} />
-                : m.local?.status === 'failed' ? <Ionicons name="alert-circle" size={14} color="#ffd1d1" />
-                : m.read_at ? <Ionicons name="checkmark-done" size={15} color="#ffe07a" accessibilityLabel="✓✓" />
+                : m.local?.status === 'failed' ? <Ionicons name="alert-circle" size={14} color={theme.gold} />
+                : m.read_at ? <Ionicons name="checkmark-done" size={15} color={theme.gold} accessibilityLabel="✓✓" />
                 : <Ionicons name="checkmark" size={15} color={meta} accessibilityLabel="✓" />
             )}
           </View>
@@ -262,13 +266,14 @@ function PopIn({ children }: { children: ReactNode }) {
   );
 }
 
-/** نقطة التسجيل الحمراء تنبض */
+/** نقطة التسجيل الذهبية تنبض */
 function RecDot() {
+  const theme = useTheme();
   const v = useLoop(550);
   return (
     <Animated.View
       style={{
-        width: 10, height: 10, borderRadius: 5, backgroundColor: '#dc2626',
+        width: 10, height: 10, borderRadius: 5, backgroundColor: theme.gold,
         opacity: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }),
         transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] }) }],
       }}
@@ -494,7 +499,7 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
         {hasText && !recording ? (
           <PopIn key="send">
             <Pressable onPress={sendText} accessibilityRole="button" accessibilityLabel={t('common.send')} style={({ pressed: p }) => [styles.round, { backgroundColor: theme.primary, transform: [{ scale: p ? 0.94 : 1 }] }]}>
-              <Ionicons name="send" size={20} color="#fff" style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
+              <Ionicons name="send" size={20} color={theme.primaryForeground} style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
             </Pressable>
           </PopIn>
         ) : (
@@ -509,9 +514,9 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
             accessible
             accessibilityRole="button"
             accessibilityLabel={t('chat.holdToRecord')}
-            style={[styles.round, { backgroundColor: recording ? '#dc2626' : theme.primary, transform: [{ scale: grow }] }]}
+            style={[styles.round, { backgroundColor: recording ? theme.gold : theme.primary, transform: [{ scale: grow }] }]}
           >
-            <Ionicons name="mic" size={22} color="#fff" />
+            <Ionicons name="mic" size={22} color={recording ? theme.onGold : theme.primaryForeground} />
           </Animated.View>
           </PopIn>
         )}
@@ -523,12 +528,11 @@ export function Composer({ replyTo, replyName, onCancelReply, onSendText, onSend
 const styles = StyleSheet.create({
   bubble: {
     borderRadius: 20, paddingHorizontal: 13, paddingTop: 8, paddingBottom: 6,
-    shadowColor: '#0e231b', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1,
   },
   quote: { borderStartWidth: 3, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 6 },
   replyBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, borderStartWidth: 3, paddingHorizontal: 12, paddingVertical: 8 },
   attachBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
   field: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, borderWidth: 1 },
-  iconBtn: { width: 40, height: 40, margin: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#087a55', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  iconBtn: { width: 44, height: 44, margin: 2, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
 });

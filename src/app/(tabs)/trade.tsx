@@ -1,7 +1,7 @@
 // القسم 2: البيع والشراء (02 §5): عروضي + صفقاتي
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Alert, Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -75,14 +75,12 @@ function TradeHero() {
   useDebouncedRealtime(['offers'], reload);
   const offersShown = useCountUp(openCount ?? 0);
   const tradesShown = useCountUp(activeTrades);
-  const colors = theme.hero;
   const verified = canTrade(me);
 
   return (
-    <View style={styles.heroShadow}>
-      <View style={styles.hero}>
-        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Text style={{ color: '#ffffff', fontSize: 14, fontWeight: '500' }}>{t('trade.subtitle')}</Text>
+    <View>
+      <View style={[styles.hero, { backgroundColor: theme.hero }]}>
+        <Text style={{ color: theme.heroFg, fontSize: 14, fontWeight: '500' }}>{t('trade.subtitle')}</Text>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <HeroStat icon="pricetags-outline" value={offersShown ?? 0} label={t('trade.openOffers')} />
           <HeroStat icon="swap-horizontal" value={tradesShown ?? 0} label={t('trade.activeTrades')} />
@@ -91,11 +89,10 @@ function TradeHero() {
           <Pressable
             onPress={() => { Haptics.selectionAsync().catch(() => undefined); router.push('/offer'); }}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.cta, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+            style={({ pressed }) => [styles.cta, { backgroundColor: theme.gold, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
           >
-            <LinearGradient colors={['#ffe07a', '#f2b526']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]} />
-            <Ionicons name="add-circle" size={22} color="#0a5c3e" />
-            <Text style={{ color: '#0a5c3e', fontSize: 16, fontWeight: '800' }}>{t('trade.newOffer')}</Text>
+            <Ionicons name="add-circle" size={22} color={theme.onGold} />
+            <Text style={{ color: theme.onGold, fontSize: 16, fontWeight: '700' }}>{t('trade.newOffer')}</Text>
           </Pressable>
         )}
       </View>
@@ -104,12 +101,13 @@ function TradeHero() {
 }
 
 function HeroStat({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value: number; label: string }) {
+  const theme = useTheme();
   return (
-    <View style={styles.heroStat}>
-      <View style={styles.heroStatIcon}><Ionicons name={icon} size={18} color="#ffe07a" /></View>
+    <View style={[styles.heroStat, { backgroundColor: theme.heroTile }]}>
+      <View style={[styles.heroStatIcon, { backgroundColor: theme.heroTile }]}><Ionicons name={icon} size={18} color={theme.gold} /></View>
       <View style={{ flex: 1 }}>
-        <Num style={{ color: '#ffffff', fontSize: 24, fontWeight: '800', textAlign: 'auto' }}>{fmtNumber(Math.round(value), 0)}</Num>
-        <Text style={{ color: '#ffffff', fontSize: 12 }} numberOfLines={1}>{label}</Text>
+        <Num style={{ color: theme.heroFg, fontSize: 24, fontWeight: '700', textAlign: 'auto' }}>{fmtNumber(Math.round(value), 0)}</Num>
+        <Text style={{ color: theme.heroFg2, fontSize: 12 }} numberOfLines={1}>{label}</Text>
       </View>
     </View>
   );
@@ -136,7 +134,7 @@ function TabSwitch({ value, onChange }: { value: Tab; onChange: (t: Tab) => void
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.tabs, { backgroundColor: theme.surface2, borderColor: theme.border }]}
+      style={[styles.tabs, { backgroundColor: theme.greenTrack }]}
       accessibilityRole="tablist"
     >
       {width > 0 && (
@@ -152,8 +150,8 @@ function TabSwitch({ value, onChange }: { value: Tab; onChange: (t: Tab) => void
             accessibilityState={{ selected: on }}
             style={styles.tab}
           >
-            <Ionicons name={tb.icon} size={17} color={on ? theme.link : theme.muted} />
-            <Text style={{ color: on ? theme.foreground : theme.muted, fontWeight: on ? '800' : '600', fontSize: 14 }} numberOfLines={1}>{tb.label}</Text>
+            <Ionicons name={tb.icon} size={17} color={theme.link} />
+            <Text style={{ color: theme.link, fontWeight: on ? '700' : '500', fontSize: 14 }} numberOfLines={1}>{tb.label}</Text>
           </Pressable>
         );
       })}
@@ -188,7 +186,7 @@ function Progress({ value, color }: { value: number; color: string }) {
     Animated.timing(v, { toValue: value, duration: 700, delay: 150, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [v, value, reduced]);
   return (
-    <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.surface2, overflow: 'hidden' }}>
+    <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.greenSoft, overflow: 'hidden' }}>
       <Animated.View style={{ height: 6, borderRadius: 3, backgroundColor: color, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
     </View>
   );
@@ -199,8 +197,8 @@ function CurrencyChip({ currency }: { currency: Currency }) {
   const theme = useTheme();
   const rub = currency === 'RUB';
   return (
-    <View style={[styles.chip, { backgroundColor: rub ? theme.primary : '#f2b526' }]}>
-      <Text style={{ color: rub ? '#ffffff' : '#0a5c3e', fontWeight: '800', fontSize: rub ? 20 : 14 }}>{rub ? '₽' : 'UM'}</Text>
+    <View style={[styles.chip, { backgroundColor: rub ? theme.primary : theme.gold }]}>
+      <Text style={{ color: rub ? theme.primaryForeground : theme.onGold, fontWeight: '700', fontSize: rub ? 20 : 14 }}>{rub ? '₽' : 'UM'}</Text>
     </View>
   );
 }
@@ -267,10 +265,9 @@ function MyOffers() {
       ) : data?.map((o, i) => {
         const noteDir = o.note ? textDir(o.note) : undefined;
         const left = Number(o.total_amount) > 0 ? Number(o.remaining_amount) / Number(o.total_amount) : 0;
-        const tint = o.have_currency === 'RUB' ? theme.primary : '#e0a21b';
         return (
           <FadeIn key={o.id} delay={Math.min(i, 8) * 55}>
-            <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, o.status !== 'open' && o.status !== 'locked' && { opacity: 0.7 }]}>
+            <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }, o.status !== 'open' && o.status !== 'locked' && { opacity: 0.7 }]}>
               <View style={styles.row}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 }}>
                   <CurrencyChip currency={o.have_currency} />
@@ -283,27 +280,27 @@ function MyOffers() {
                 </View>
                 <OfferStatusBadge status={o.status} />
               </View>
-              <Progress value={left} color={tint} />
+              <Progress value={left} color={theme.primary} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                <View style={{ backgroundColor: theme.accentSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                  <Text style={{ color: theme.accentText, fontWeight: '700', fontSize: 12 }}>{t('home.rate', { rate: fmtNumber(o.rate, 4) })}</Text>
+                <View style={{ backgroundColor: theme.goldSoft, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 5 }}>
+                  <Text style={{ color: theme.dark ? theme.gold : theme.onGold, fontWeight: '700', fontSize: 12 }}>{t('home.rate', { rate: fmtNumber(o.rate, 4) })}</Text>
                 </View>
                 <Badge tone={o.allow_partial ? 'teal' : 'slate'}>{o.allow_partial ? t('home.partial') : t('home.onePayment')}</Badge>
-                <AppText variant="small" color={theme.muted}>{fmtDateTime(o.created_at, i18n.language)}</AppText>
+                <AppText variant="small" color={theme.link}>{fmtDateTime(o.created_at, i18n.language)}</AppText>
               </View>
               {o.note && (
-                <View style={{ backgroundColor: theme.surface2, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8 }}>
+                <View style={{ backgroundColor: theme.background, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8 }}>
                   <AppText variant="small" color={theme.foreground2} style={noteDir ? { writingDirection: noteDir } : undefined}>{o.note}</AppText>
                 </View>
               )}
               {o.status === 'open' && (
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Button icon="create-outline" title={t('trade.edit')} onPress={() => router.push({ pathname: '/offer', params: { id: o.id } })} style={{ flex: 1, minHeight: 42 }} />
-                  <Button variant="danger" icon="close-circle-outline" title={t('trade.cancelOffer')} loading={busyId === o.id} onPress={() => askCancel(o)} style={{ flex: 1, minHeight: 42 }} />
+                  <Button variant="outline" icon="create-outline" title={t('trade.edit')} onPress={() => router.push({ pathname: '/offer', params: { id: o.id } })} style={{ flex: 1, minHeight: 44 }} />
+                  <Button variant="danger" icon="close-circle-outline" title={t('trade.cancelOffer')} loading={busyId === o.id} onPress={() => askCancel(o)} style={{ flex: 1, minHeight: 44 }} />
                 </View>
               )}
               {o.status === 'locked' && o.locked_by_trade && (
-                <Button variant="primary" icon="chatbubbles-outline" title={t('trade.openChat')} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: o.locked_by_trade! } })} style={{ minHeight: 42 }} />
+                <Button variant="primary" icon="chatbubbles-outline" title={t('trade.openChat')} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: o.locked_by_trade! } })} style={{ minHeight: 44 }} />
               )}
             </View>
           </FadeIn>
@@ -349,7 +346,7 @@ function MyTrades() {
         onPress={() => router.push({ pathname: '/chat/[id]', params: { id: tr.id } })}
         style={({ pressed }) => [
           styles.card,
-          { backgroundColor: theme.surface, borderColor: activeNow ? theme.primary + '55' : theme.border, transform: [{ scale: pressed ? 0.985 : 1 }] },
+          { backgroundColor: theme.card, borderColor: activeNow ? theme.link : theme.border, transform: [{ scale: pressed ? 0.985 : 1 }] },
           !activeNow && { opacity: 0.85 },
         ]}
       >
@@ -466,26 +463,17 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   card: {
     borderRadius: radius.lg, borderWidth: 1, padding: 16, gap: 12,
-    shadowColor: '#0e231b', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1,
   },
-  heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   hero: { borderRadius: radius.xl, padding: 16, gap: 14, overflow: 'hidden' },
   heroStat: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
+    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.sm,
   },
-  heroStatIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
-  cta: {
-    minHeight: 50, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2,
-  },
-  tabs: { flexDirection: 'row', padding: 4, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
-  tabIndicator: {
-    position: 'absolute', top: 4, bottom: 4, start: 4, borderRadius: 999,
-    shadowColor: '#0e231b', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2,
-  },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 42 },
-  chip: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  heroStatIcon: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  cta: { minHeight: 50, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  tabs: { flexDirection: 'row', padding: 4, borderRadius: radius.pill },
+  tabIndicator: { position: 'absolute', top: 4, bottom: 4, start: 4, borderRadius: radius.pill },
+  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44 },
+  chip: { width: 46, height: 46, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   swapBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, padding: 12 },
   swapIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
 });

@@ -1,6 +1,7 @@
 // بطاقة العرض + نافذة بدء الصفقة (02 §4) — نفس منطق الموقع
 import { useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { isRTL } from '@/i18n';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -40,7 +41,7 @@ export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: Offe
         accessibilityRole={clickable ? 'button' : undefined}
         style={({ pressed }) => [
           styles.card,
-          { backgroundColor: theme.surface, borderColor: highlight ? theme.primary : theme.border, borderWidth: highlight ? 2 : StyleSheet.hairlineWidth },
+          { backgroundColor: theme.card, borderColor: highlight ? theme.primary : theme.border, borderWidth: highlight ? 2 : 1 },
           locked && { opacity: 0.55 },
           pressed && { transform: [{ scale: 0.99 }], borderColor: theme.primary },
         ]}
@@ -70,22 +71,29 @@ export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: Offe
             </Pressable>
           )}
           <View style={{ gap: 4, alignItems: 'flex-end' }}>
-            {mine && <Badge tone="blue">{t('home.myOffer')}</Badge>}
+            {mine && (
+              // "عرضي": كبسولة بحد أخضر
+              <View style={[styles.pill, { borderColor: theme.link }]}>
+                <Text style={{ color: theme.link, fontSize: 12, fontWeight: '700' }}>{t('home.myOffer')}</Text>
+              </View>
+            )}
             {locked && <Badge tone="amber">{t('home.locked')}</Badge>}
           </View>
         </View>
 
         <View style={[styles.row, { alignItems: 'flex-end', marginTop: 12 }]}>
-          <Amount value={offer.remaining_amount} currency={offer.have_currency} size={24} />
-          <View style={{ backgroundColor: theme.accentSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-            <Text style={{ color: theme.accentText, fontWeight: '700', fontSize: 13 }}>{t('home.rate', { rate: fmtNumber(offer.rate, 4) })}</Text>
+          <Amount value={offer.remaining_amount} currency={offer.have_currency} size={28} />
+          <View style={[styles.chip, { backgroundColor: theme.goldSoft }]}>
+            <Text style={{ color: theme.dark ? theme.gold : theme.onGold, fontWeight: '700', fontSize: 13 }}>{t('home.rate', { rate: fmtNumber(offer.rate, 4) })}</Text>
           </View>
         </View>
 
         <View style={[styles.row, { marginTop: 12 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-            <Badge tone={offer.allow_partial ? 'teal' : 'slate'}>{offer.allow_partial ? t('home.partial') : t('home.onePayment')}</Badge>
-            <AppText variant="small" color={theme.muted}>{fmtAgo(offer.created_at, i18n.language)}</AppText>
+            <View style={[styles.chip, { backgroundColor: offer.allow_partial ? theme.greenSoft : theme.greenTrack }]}>
+              <Text style={{ color: theme.link, fontSize: 12, fontWeight: '600' }}>{offer.allow_partial ? t('home.partial') : t('home.onePayment')}</Text>
+            </View>
+            <AppText variant="small" color={theme.link}>{fmtAgo(offer.created_at, i18n.language)}</AppText>
           </View>
           {clickable && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
@@ -96,7 +104,7 @@ export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: Offe
         </View>
 
         {offer.note && (
-          <View style={{ marginTop: 12, backgroundColor: theme.surface2, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8 }}>
+          <View style={{ marginTop: 12, backgroundColor: theme.background, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8 }}>
             <Text style={{ color: theme.foreground2, fontSize: 14, writingDirection: noteDir ?? (isRTL() ? 'rtl' : 'ltr'), textAlign: (noteDir ?? (isRTL() ? 'rtl' : 'ltr')) === 'rtl' === isRTL() ? 'left' : 'right' }}>{offer.note}</Text>
           </View>
         )}
@@ -206,7 +214,9 @@ export function StartTradeSheet({ offer, onClose, onTaken }: { offer: OfferWithO
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, padding: 16, overflow: 'hidden', shadowColor: '#0f2421', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  card: { borderRadius: radius.lg, padding: 16, overflow: 'hidden' },
+  pill: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  chip: { borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 6 },
   stripe: { position: 'absolute', top: 16, bottom: 16, start: 0, width: 4, borderTopEndRadius: 4, borderBottomEndRadius: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   amountInput: { flex: 1, minHeight: 50, borderWidth: 2, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 20, fontWeight: '700', textAlign: 'left', writingDirection: 'ltr' },

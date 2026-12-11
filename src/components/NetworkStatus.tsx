@@ -33,7 +33,8 @@ export function OfflineBar({ pill }: { pill?: boolean }) {
   }, [online]);
 
   if (online && !backOnline) return null;
-  const bg = online ? theme.success : '#1e293b';
+  // غير متصل: أخضر داكن. عاد الاتصال: أخضر
+  const bg = online ? theme.green : theme.ink;
   return (
     <View
       accessibilityRole="alert"
@@ -43,8 +44,8 @@ export function OfflineBar({ pill }: { pill?: boolean }) {
         pill ? { alignSelf: 'center', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 8 } : { paddingVertical: 7, paddingHorizontal: 12 },
       ]}
     >
-      <Ionicons name={online ? 'cloud-done-outline' : 'cloud-offline-outline'} size={16} color="#ffffff" />
-      <AppText variant="small" color="#ffffff" style={{ fontWeight: '600' }}>
+      <Ionicons name={online ? 'cloud-done-outline' : 'cloud-offline-outline'} size={16} color={theme.white} />
+      <AppText variant="small" color={theme.white} style={{ fontWeight: '600' }}>
         {online ? t('network.backOnline') : t('network.offline')}
       </AppText>
     </View>

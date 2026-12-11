@@ -3,6 +3,7 @@
 // - مفتاح واحد في الملف الشخصي؛ الإيقاف يُحفظ على هذا الجهاز.
 // - الخروج يفصل الجهاز عن الحساب.
 import { Linking, Platform } from 'react-native';
+import { brand } from '@/lib/theme';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -43,7 +44,7 @@ async function ensureChannel() {
     // eslint-disable-next-line import/namespace -- مُصدَّر عبر export * ولا يتتبعه eslint
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 200, 120, 200],
-    lightColor: '#087a55',
+    lightColor: brand.green,
   });
 }
 

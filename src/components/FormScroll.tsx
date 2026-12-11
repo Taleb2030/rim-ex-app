@@ -6,11 +6,17 @@ import type { ReactNode } from 'react';
 import { Platform, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
-export function FormScroll({ children, contentContainerStyle }: { children: ReactNode; contentContainerStyle?: StyleProp<ViewStyle> }) {
+/**
+ * still: الصفحة لا تتحرك ولا ترتد ما دام محتواها داخل الشاشة (شاشات الدخول والتسجيل).
+ * تبقى قابلة للتمرير فقط حين لا يتسع المحتوى، مثلاً عند فتح لوحة المفاتيح.
+ */
+export function FormScroll({ children, contentContainerStyle, still }: { children: ReactNode; contentContainerStyle?: StyleProp<ViewStyle>; still?: boolean }) {
   if (Platform.OS === 'ios') {
     return (
       <ScrollView
         contentContainerStyle={contentContainerStyle}
+        bounces={!still}
+        alwaysBounceVertical={!still}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -20,7 +26,7 @@ export function FormScroll({ children, contentContainerStyle }: { children: Reac
     );
   }
   return (
-    <KeyboardAwareScrollView bottomOffset={28} contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <KeyboardAwareScrollView bottomOffset={28} contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} overScrollMode={still ? 'never' : 'auto'}>
       {children}
     </KeyboardAwareScrollView>
   );

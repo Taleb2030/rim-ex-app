@@ -3,15 +3,14 @@
 // بعد الدخول: بطاقتي (تفتح ملفي) + الإشعارات + اللغة + المظهر + رابط كل الإعدادات.
 // قبل الدخول (شاشات الدخول والتسجيل): اللغة والمظهر فقط.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useAuth, type MyProfile } from '@/auth/AuthProvider';
-import { Avatar } from '@/components/ui';
 import { usePushToggle } from '@/hooks/usePushToggle';
 import { getThemePref, setThemePref, type ThemePref } from '@/lib/appearance';
 import { useReducedMotion } from '@/lib/motion';
@@ -34,6 +33,26 @@ export function QuickMenu() {
         style={({ pressed }) => [styles.trigger, { backgroundColor: theme.surface2, borderColor: theme.border, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
       >
         <Ionicons name="menu-outline" size={22} color={theme.foreground2} />
+      </Pressable>
+      {open && <MenuPanel placement="top" onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** زر الصورة الرمزية في رأس الرئيسية (44px، حرف الاسم الأخضر على أخضر 10%): يفتح نفس قائمة الإعدادات */
+export function AvatarMenuButton({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable
+        onPress={() => { tap(); setOpen(true); }}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.quickMenu')}
+        style={({ pressed }) => [styles.avatarButton, { backgroundColor: theme.primarySoft, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
+      >
+        <Text style={{ color: theme.link, fontSize: 18, fontWeight: '700' }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text>
       </Pressable>
       {open && <MenuPanel placement="top" onClose={() => setOpen(false)} />}
     </>
@@ -78,7 +97,7 @@ export function MenuPanel({ onClose, placement = 'top' }: { onClose: () => void;
   return (
     <Modal visible transparent animationType="none" onRequestClose={() => close()} statusBarTranslucent>
       <View style={[StyleSheet.absoluteFill, { direction: rtl ? 'rtl' : 'ltr' }]}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5,15,14,0.32)', opacity: anim }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.scrim, opacity: anim }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => close()} accessibilityLabel={t('common.close')} />
         </Animated.View>
 
@@ -86,7 +105,7 @@ export function MenuPanel({ onClose, placement = 'top' }: { onClose: () => void;
           style={[
             styles.panel,
             fromBottom ? { bottom: Math.max(insets.bottom, 10) + 84 } : { top: insets.top + 56 },
-            { backgroundColor: theme.surface, borderColor: theme.border, shadowColor: theme.dark ? '#000' : '#10201a' },
+            { backgroundColor: theme.sheet, borderColor: theme.border },
             panelMotion,
           ]}
         >
@@ -123,7 +142,7 @@ export function MenuPanel({ onClose, placement = 'top' }: { onClose: () => void;
   );
 }
 
-/** بطاقتي: نفس التدرّج الزمردي لبطاقات التطبيق */
+/** بطاقتي: رأس أخضر صلب مثل بطاقات التطبيق الكبيرة */
 function MeCard({ me, onPress }: { me: MyProfile; onPress: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -131,18 +150,18 @@ function MeCard({ me, onPress }: { me: MyProfile; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t('menu.viewProfile')}>
       {({ pressed }) => (
-        <LinearGradient
-          colors={theme.hero}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={[styles.me, { opacity: pressed ? 0.9 : 1 }]}
-        >
-          <View style={styles.avatarRing}><Avatar name={me.full_name} size={44} /></View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={[styles.meName, { textAlign: rtl ? 'right' : 'left' }]}>{me.full_name}</Text>
-            <Text numberOfLines={1} style={[styles.meSub, { textAlign: rtl ? 'right' : 'left' }]}>{t('menu.viewProfile')}</Text>
+        <View style={[styles.me, { backgroundColor: theme.hero, opacity: pressed ? 0.9 : 1 }]}>
+          <View style={[styles.avatarRing, { backgroundColor: theme.white }]}>
+            <View style={[styles.meAvatar, { backgroundColor: theme.gold }]}>
+              <Text style={{ color: theme.onGold, fontSize: 18, fontWeight: '700' }}>{(me.full_name.trim()[0] ?? '?').toUpperCase()}</Text>
+            </View>
           </View>
-          <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={18} color="rgba(255,255,255,0.85)" />
-        </LinearGradient>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={[styles.meName, { color: theme.heroFg, textAlign: rtl ? 'right' : 'left' }]}>{me.full_name}</Text>
+            <Text numberOfLines={1} style={[styles.meSub, { color: theme.heroFg2, textAlign: rtl ? 'right' : 'left' }]}>{t('menu.viewProfile')}</Text>
+          </View>
+          <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={18} color={theme.heroFg2} />
+        </View>
       )}
     </Pressable>
   );
@@ -171,8 +190,8 @@ function NotificationsRow() {
   const hint = push === 'denied' ? t('menu.notifDenied') : t('menu.notifHint');
   return (
     <View style={[styles.notif, { backgroundColor: theme.surface2 }]}>
-      <View style={[styles.notifIcon, { backgroundColor: on ? theme.primary : theme.border }]}>
-        <Ionicons name={on ? 'notifications' : 'notifications-off-outline'} size={17} color={on ? '#ffffff' : theme.muted} />
+      <View style={[styles.notifIcon, { backgroundColor: on ? theme.primary : theme.greenSoft }]}>
+        <Ionicons name={on ? 'notifications' : 'notifications-off-outline'} size={17} color={on ? theme.primaryForeground : theme.muted} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.rowLabel, { color: theme.foreground, textAlign: rtl ? 'right' : 'left' }]}>{t('profile.notifications')}</Text>
@@ -182,8 +201,9 @@ function NotificationsRow() {
         value={on}
         onValueChange={(v) => { tap(); void toggle(v); }}
         disabled={locked}
-        trackColor={{ true: theme.primary, false: theme.border }}
-        thumbColor="#ffffff"
+        trackColor={{ true: theme.primary, false: theme.greenSoft }}
+        thumbColor={theme.white}
+        ios_backgroundColor={theme.greenSoft}
         accessibilityLabel={t('profile.notifications')}
       />
     </View>
@@ -223,7 +243,7 @@ function ThemeChips() {
   );
 }
 
-/** ثلاثة اختيارات متجاورة داخل حاوية واحدة؛ المختار يرتفع كبطاقة بيضاء بحدّ زمردي */
+/** ثلاثة اختيارات متجاورة داخل حاوية واحدة؛ المختار بطاقة بيضاء بحدّ أخضر */
 function Chips<K extends string>({ items, value, onChange }: {
   items: { key: K; label: string; icon?: keyof typeof Ionicons.glyphMap }[];
   value: K;
@@ -231,7 +251,7 @@ function Chips<K extends string>({ items, value, onChange }: {
 }) {
   const theme = useTheme();
   return (
-    <View style={[styles.chips, { backgroundColor: theme.surface2 }]} accessibilityRole="radiogroup">
+    <View style={[styles.chips, { backgroundColor: theme.greenTrack }]} accessibilityRole="radiogroup">
       {items.map((o) => {
         const on = o.key === value;
         return (
@@ -244,13 +264,12 @@ function Chips<K extends string>({ items, value, onChange }: {
             style={({ pressed }) => [
               styles.chip,
               on
-                ? { backgroundColor: theme.surface, borderColor: theme.primary, shadowColor: '#10201a' }
+                ? { backgroundColor: theme.surface, borderColor: theme.link }
                 : { borderColor: 'transparent', opacity: pressed ? 0.7 : 1 },
-              on && styles.chipOn,
             ]}
           >
             {o.icon && <Ionicons name={o.icon} size={17} color={on ? theme.link : theme.muted} />}
-            <Text numberOfLines={1} style={[styles.chipText, { color: on ? theme.foreground : theme.muted }]}>{o.label}</Text>
+            <Text numberOfLines={1} style={[styles.chipText, { color: on ? theme.link : theme.muted, fontWeight: on ? '700' : '500' }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -259,26 +278,27 @@ function Chips<K extends string>({ items, value, onChange }: {
 }
 
 const styles = StyleSheet.create({
-  trigger: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  trigger: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  avatarButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   panel: {
-    position: 'absolute', end: 14, width: 300, maxWidth: '92%', borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth,
-    padding: 10, gap: 12, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12,
+    position: 'absolute', end: 14, width: 300, maxWidth: '92%', borderRadius: radius.lg, borderWidth: 1,
+    padding: 10, gap: 12,
   },
   me: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.lg, padding: 12 },
-  avatarRing: { borderRadius: 26, padding: 2, backgroundColor: 'rgba(255,255,255,0.22)' },
-  meName: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
-  meSub: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, marginTop: 2 },
+  avatarRing: { borderRadius: 26, padding: 2 },
+  meAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  meName: { fontSize: 16, fontWeight: '700' },
+  meSub: { fontSize: 12.5, marginTop: 2 },
   group: { gap: 6 },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6 },
   groupTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },
   notif: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 10 },
-  notifIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  notifIcon: { width: 32, height: 32, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontSize: 15, fontWeight: '600' },
   rowHint: { fontSize: 12, marginTop: 1 },
   chips: { flexDirection: 'row', borderRadius: radius.md, padding: 4, gap: 4 },
   chip: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 7, paddingHorizontal: 4, borderRadius: radius.sm, borderWidth: 1.5 },
-  chipOn: { shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  chipText: { fontSize: 12.5, fontWeight: '600' },
+  chipText: { fontSize: 12.5 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: radius.md },
   footerText: { fontSize: 14, fontWeight: '700' },
 });

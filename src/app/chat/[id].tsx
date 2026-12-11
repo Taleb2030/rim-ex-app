@@ -1,8 +1,8 @@
 // شاشة المحادثة (02 §6.2): مثل واتساب، كل صفقة = محادثة (A8).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { isRTL } from '@/i18n';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -24,7 +24,7 @@ import { useAppData, useRealtime } from '@/hooks/AppData';
 import { must, rpc, signedUrls, toAppError, uploadFile, type AppError } from '@/lib/api';
 import { fmtDate, fmtTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
-import { useTheme } from '@/lib/theme';
+import { useTheme, radius } from '@/lib/theme';
 import { useLoop, useReducedMotion } from '@/lib/motion';
 import type { Currency, Message, ProfileLite, Trade } from '@/lib/types';
 import { readFile, type LocalFile } from '@/services/media';
@@ -323,36 +323,34 @@ export default function ChatScreen() {
     return rel ? t(`chat.${rel}`) : fmtDate(iso, i18n.language);
   };
 
-  const headerColors = theme.hero;
   const header = (
-    <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
-      <LinearGradient colors={headerColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }]} />
-      <Pressable onPress={goBack} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.back')} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.15)' : 'transparent' })}>
-        <Ionicons name="chevron-back" size={26} color="#ffffff" style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
+    <View style={[styles.header, { backgroundColor: theme.hero, paddingTop: insets.top + 6 }]}>
+      <Pressable onPress={goBack} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.back')} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.heroTile : 'transparent' })}>
+        <Ionicons name="chevron-back" size={26} color={theme.heroFg} style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
       </Pressable>
       {other && (
         <Pressable onPress={() => router.push({ pathname: '/u/[id]', params: { id: other.id } })} accessibilityRole="link" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ padding: 2, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.3)' }}>
+          <View style={{ padding: 2, borderRadius: 24, backgroundColor: theme.white }}>
             <Avatar name={other.full_name} size={40} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text numberOfLines={1} style={{ color: '#ffffff', fontSize: 17, fontWeight: '800', flexShrink: 1, writingDirection: textDir(other.full_name) }}>{other.full_name}</Text>
-              {other.status === 'verified' && <Ionicons name="checkmark-circle" size={16} color="#7dd3fc" accessibilityLabel={t('userStatus.verified')} />}
+              <Text numberOfLines={1} style={{ color: theme.heroFg, fontSize: 17, fontWeight: '700', flexShrink: 1, writingDirection: textDir(other.full_name) }}>{other.full_name}</Text>
+              {other.status === 'verified' && <Ionicons name="checkmark-circle" size={16} color={theme.white} accessibilityLabel={t('userStatus.verified')} />}
             </View>
             {/* "يكتب..." والتقييم يتبادلان بتلاشٍ (key يعيد تشغيل الحركة) */}
             <FadeIn key={typing ? 'typing' : 'rating'} distance={4}>
               {typing ? <TypingDots label={t('chat.typing')} /> : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Ionicons name="star" size={12} color="#ffe07a" />
-                  <Num style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>{Number(other.rating_avg).toFixed(1)}</Num>
-                  <Num style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>({other.rating_count})</Num>
+                  <Ionicons name="star" size={12} color={theme.gold} />
+                  <Num style={{ color: theme.heroFg, fontSize: 12, fontWeight: '700' }}>{Number(other.rating_avg).toFixed(1)}</Num>
+                  <Num style={{ color: theme.heroFg2, fontSize: 12 }}>({other.rating_count})</Num>
                 </View>
               )}
             </FadeIn>
           </View>
-          <View style={styles.infoBtn}>
-            <Ionicons name="person-circle-outline" size={22} color="#ffffff" />
+          <View style={[styles.infoBtn, { backgroundColor: theme.heroTile }]}>
+            <Ionicons name="person-circle-outline" size={22} color={theme.heroFg} />
           </View>
         </Pressable>
       )}
@@ -445,7 +443,7 @@ export default function ChatScreen() {
                   <Pressable
                     onPress={() => { Haptics.selectionAsync().catch(() => undefined); sendText(t(`chat.${k}`)); }}
                     accessibilityRole="button"
-                    style={({ pressed }) => [styles.quick, { backgroundColor: pressed ? theme.primarySoft : theme.surface, borderColor: theme.primary + '55', transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+                    style={({ pressed }) => [styles.quick, { backgroundColor: pressed ? theme.primarySoft : theme.surface, borderColor: theme.link, transform: [{ scale: pressed ? 0.96 : 1 }] }]}
                   >
                     <Text style={{ color: theme.link, fontSize: 14, fontWeight: '700', writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t(`chat.${k}`)}</Text>
                   </Pressable>
@@ -472,17 +470,18 @@ export default function ChatScreen() {
 
 /** "يكتب…" مع ثلاث نقاط تقفز بالتتابع */
 function TypingDots({ label }: { label: string }) {
+  const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Dot delay={0} /><Dot delay={150} /><Dot delay={300} />
+        <Dot delay={0} color={theme.gold} /><Dot delay={150} color={theme.gold} /><Dot delay={300} color={theme.gold} />
       </View>
-      <Text style={{ color: '#a7f3d0', fontSize: 12, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: theme.gold, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </View>
   );
 }
 
-function Dot({ delay, color = '#a7f3d0' }: { delay: number; color?: string }) {
+function Dot({ delay, color }: { delay: number; color: string }) {
   const v = useLoop(350, delay);
   return (
     <Animated.View
@@ -500,15 +499,15 @@ function StartCard({ other }: { other: ProfileLite }) {
   const { t } = useTranslation();
   const theme = useTheme();
   return (
-    <View style={[styles.startCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+    <View style={[styles.startCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
       <View style={{ padding: 3, borderRadius: 40, backgroundColor: theme.primarySoft }}>
         <Avatar name={other.full_name} size={60} />
       </View>
       <View style={{ alignItems: 'center', gap: 3 }}>
-        <Text style={{ color: theme.foreground, fontSize: 16, fontWeight: '800', textAlign: 'center', writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t('chat.tradingWith', { name: other.full_name })}</Text>
+        <Text style={{ color: theme.foreground, fontSize: 16, fontWeight: '700', textAlign: 'center', writingDirection: isRTL() ? 'rtl' : 'ltr' }}>{t('chat.tradingWith', { name: other.full_name })}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={[styles.statChip, { backgroundColor: theme.surface2 }]}>
-            <Ionicons name="star" size={13} color="#f2b526" />
+            <Ionicons name="star" size={13} color={theme.gold} />
             <Num style={{ color: theme.foreground2, fontSize: 13, fontWeight: '700' }}>{Number(other.rating_avg).toFixed(1)} ({other.rating_count})</Num>
           </View>
           <View style={[styles.statChip, { backgroundColor: theme.surface2 }]} accessibilityLabel={t('profile.trades')}>
@@ -557,7 +556,7 @@ function LatestButton({ visible, count, onPress, label }: { visible: boolean; co
       </Pressable>
       {count > 0 && (
         <View style={[styles.badge, { backgroundColor: theme.primary }]}>
-          <Num style={{ color: '#ffffff', fontSize: 11, fontWeight: '800' }}>{count > 99 ? '99+' : count}</Num>
+          <Num style={{ color: theme.primaryForeground, fontSize: 11, fontWeight: '700' }}>{count > 99 ? '99+' : count}</Num>
         </View>
       )}
     </Animated.View>
@@ -567,18 +566,17 @@ function LatestButton({ visible, count, onPress, label }: { visible: boolean; co
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingBottom: 12, zIndex: 2,
-    borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
-    shadowColor: '#022b1c', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+    borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl,
   },
-  infoBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', marginEnd: 4 },
-  dayPill: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#0e231b', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  infoBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginEnd: 4 },
+  dayPill: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
   systemPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '92%' },
-  startCard: { alignSelf: 'center', width: '92%', maxWidth: 340, alignItems: 'center', gap: 10, marginVertical: 12, padding: 16, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#0e231b', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  startCard: { alignSelf: 'center', width: '92%', maxWidth: 340, alignItems: 'center', gap: 10, marginVertical: 12, padding: 16, borderRadius: radius.lg, borderWidth: 1 },
   statChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  tip: { flexDirection: 'row', gap: 8, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'stretch' },
+  tip: { flexDirection: 'row', gap: 8, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'stretch' },
   typingBubble: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, marginStart: 2, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 20, borderTopStartRadius: 6 },
   latest: { position: 'absolute', bottom: 12, end: 14 },
-  latestBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, shadowColor: '#0e231b', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  latestBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   badge: { position: 'absolute', top: -6, end: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   quick: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 9 },
 });

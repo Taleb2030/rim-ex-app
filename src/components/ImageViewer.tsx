@@ -4,13 +4,15 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/lib/theme';
 
 export function ImageViewer({ src, onClose }: { src: string | null; onClose: () => void }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   return (
     <Modal visible={!!src} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' }}>
+      <View style={{ flex: 1, backgroundColor: theme.photoBackdrop }}>
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ flexGrow: 1 }}
@@ -29,9 +31,9 @@ export function ImageViewer({ src, onClose }: { src: string | null; onClose: () 
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
           hitSlop={10}
-          style={{ position: 'absolute', top: insets.top + 10, end: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' }}
+          style={{ position: 'absolute', top: insets.top + 10, end: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: theme.heroTile, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Ionicons name="close" size={24} color="#fff" />
+          <Ionicons name="close" size={24} color={theme.white} />
         </Pressable>
       </View>
     </Modal>

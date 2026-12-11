@@ -3,10 +3,10 @@
 // التصميم: رأس زمردي بدرع ينبض وفوائد التوثيق، شريط خطوات يتقدّم، اختيار الدولة بالأعلام،
 // ثلاث خانات للصور (الأولى صفحة البيانات)، وعدّاد أثناء الرفع.
 import { useEffect, useState } from 'react';
-import { Alert, Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { Redirect, Stack, router } from 'expo-router';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -109,7 +109,7 @@ export default function VerifyScreen() {
 
         {/* ١. رقم واتساب */}
         <FadeIn delay={150} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <SectionTitle icon="logo-whatsapp" color="#16a34a" done={numberOk}>{t('verify.whatsapp')}</SectionTitle>
+          <SectionTitle icon="logo-whatsapp" done={numberOk}>{t('verify.whatsapp')}</SectionTitle>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {countries.map((c) => {
               const on = code === c.key;
@@ -155,7 +155,7 @@ export default function VerifyScreen() {
 
         {/* ٢. صور الجواز */}
         <FadeIn delay={220} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <SectionTitle icon="id-card-outline" color="#2563eb" done={photosOk}>{t('verify.photos')}</SectionTitle>
+          <SectionTitle icon="id-card-outline" done={photosOk}>{t('verify.photos')}</SectionTitle>
           <AppText variant="small" color={theme.muted}>{t('verify.photosHint')}</AppText>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {[0, 1, 2].map((i) => {
@@ -164,20 +164,20 @@ export default function VerifyScreen() {
                 return (
                   <View key={p.id} style={[styles.slot, { borderColor: theme.primary, backgroundColor: theme.surface2 }]}>
                     <Image source={{ uri: p.asset.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                    <View style={[styles.slotNum, { backgroundColor: theme.primary }]}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{i + 1}</Text></View>
+                    <View style={[styles.slotNum, { backgroundColor: theme.primary }]}><Text style={{ color: theme.primaryForeground, fontSize: 11, fontWeight: '700' }}>{i + 1}</Text></View>
                     {uploading === null && (
                       <Pressable
                         onPress={() => setPhotos((ps) => ps.filter((x) => x.id !== p.id))}
                         accessibilityRole="button"
                         accessibilityLabel={t('common.remove')}
-                        hitSlop={6}
-                        style={styles.remove}
+                        hitSlop={9}
+                        style={[styles.remove, { backgroundColor: theme.scrim }]}
                       >
-                        <Ionicons name="close" size={15} color="#fff" />
+                        <Ionicons name="close" size={15} color={theme.white} />
                       </Pressable>
                     )}
                     {uploading !== null && uploading > i && (
-                      <View style={styles.uploaded}><Ionicons name="checkmark-circle" size={28} color="#ffffff" /></View>
+                      <View style={[styles.uploaded, { backgroundColor: theme.scrim }]}><Ionicons name="checkmark-circle" size={28} color={theme.white} /></View>
                     )}
                   </View>
                 );
@@ -215,8 +215,8 @@ export default function VerifyScreen() {
         </FadeIn>
 
         <FadeIn delay={290}>
-          <View style={[styles.privacy, { backgroundColor: theme.warningSoft, borderColor: theme.warning + '40' }]}>
-            <View style={[styles.privacyIcon, { backgroundColor: theme.warning }]}><Ionicons name="lock-closed" size={16} color="#fff" /></View>
+          <View style={[styles.privacy, { backgroundColor: theme.goldSoft, borderColor: theme.goldSoft }]}>
+            <View style={[styles.privacyIcon, { backgroundColor: theme.gold }]}><Ionicons name="lock-closed" size={16} color={theme.onGold} /></View>
             <AppText variant="small" color={theme.foreground2} style={{ flex: 1 }}>{t('verify.notice')}</AppText>
           </View>
         </FadeIn>
@@ -250,40 +250,37 @@ function Hero() {
     anim.start();
     return () => anim.stop();
   }, [pulse, reduced]);
-  const colors = theme.hero;
   const benefits = [
     { icon: 'pricetags-outline' as const, text: t('verify.benefitOffers') },
     { icon: 'swap-horizontal' as const, text: t('verify.benefitTrades') },
     { icon: 'checkmark-circle-outline' as const, text: t('verify.benefitBadge') },
   ];
   return (
-    <View style={styles.heroShadow}>
-      <View style={styles.hero}>
-        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+    <View>
+      <View style={[styles.hero, { backgroundColor: theme.hero }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
             <Animated.View
               style={{
-                position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: '#ffe07a',
+                position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: theme.gold,
                 opacity: pulse.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.8, 0] }),
                 transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }],
               }}
             />
-            <View style={styles.shield}>
-              <LinearGradient colors={['#ffe07a', '#f2b526']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 32 }]} />
-              <Ionicons name="shield-checkmark" size={32} color="#0a5c3e" />
+            <View style={[styles.shield, { backgroundColor: theme.gold, borderColor: theme.white }]}>
+              <Ionicons name="shield-checkmark" size={32} color={theme.onGold} />
             </View>
           </View>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: '#ffffff', fontSize: 21, fontWeight: '800' }}>{t('verify.heroTitle')}</Text>
-            <Text style={{ color: '#ffffff', fontSize: 13, lineHeight: 19 }}>{t('verify.heroText')}</Text>
+            <Text style={{ color: theme.heroFg, fontSize: 21, fontWeight: '700' }}>{t('verify.heroTitle')}</Text>
+            <Text style={{ color: theme.heroFg2, fontSize: 13, lineHeight: 19 }}>{t('verify.heroText')}</Text>
           </View>
         </View>
         <View style={{ gap: 8 }}>
           {benefits.map((b) => (
-            <View key={b.text} style={styles.benefit}>
-              <Ionicons name={b.icon} size={17} color="#ffe07a" />
-              <Text style={{ color: '#ffffff', fontSize: 14, fontWeight: '600', flex: 1 }}>{b.text}</Text>
+            <View key={b.text} style={[styles.benefit, { backgroundColor: theme.heroTile }]}>
+              <Ionicons name={b.icon} size={17} color={theme.gold} />
+              <Text style={{ color: theme.heroFg, fontSize: 14, fontWeight: '600', flex: 1 }}>{b.text}</Text>
             </View>
           ))}
         </View>
@@ -304,11 +301,11 @@ function Steps({ done, labels }: { done: boolean[]; labels: string[] }) {
         return (
           <View key={label} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
-              <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i === 0 ? 'transparent' : done[i - 1] ? theme.primary : theme.border }} />
-              <View style={[styles.stepDot, { backgroundColor: ok ? theme.primary : active ? theme.primarySoft : theme.surface2, borderColor: ok || active ? theme.primary : theme.border }]}>
-                {ok ? <Ionicons name="checkmark" size={16} color="#fff" /> : <Text style={{ color: active ? theme.link : theme.muted, fontWeight: '800', fontSize: 13 }}>{i + 1}</Text>}
+              <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i === 0 ? 'transparent' : done[i - 1] ? theme.primary : theme.greenSoft }} />
+              <View style={[styles.stepDot, { backgroundColor: ok ? theme.primary : active ? theme.primarySoft : theme.greenTrack, borderColor: ok || active ? theme.primary : theme.border }]}>
+                {ok ? <Ionicons name="checkmark" size={16} color={theme.primaryForeground} /> : <Text style={{ color: active ? theme.link : theme.muted, fontWeight: '700', fontSize: 13 }}>{i + 1}</Text>}
               </View>
-              <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i === labels.length - 1 ? 'transparent' : ok ? theme.primary : theme.border }} />
+              <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i === labels.length - 1 ? 'transparent' : ok ? theme.primary : theme.greenSoft }} />
             </View>
             <Text style={{ color: ok || active ? theme.foreground : theme.muted, fontSize: 12, fontWeight: ok || active ? '700' : '500' }} numberOfLines={1}>{label}</Text>
           </View>
@@ -318,11 +315,11 @@ function Steps({ done, labels }: { done: boolean[]; labels: string[] }) {
   );
 }
 
-function SectionTitle({ icon, color, done, children }: { icon: keyof typeof Ionicons.glyphMap; color: string; done: boolean; children: string }) {
+function SectionTitle({ icon, done, children }: { icon: keyof typeof Ionicons.glyphMap; done: boolean; children: string }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={[styles.sectionIcon, { backgroundColor: color }]}><Ionicons name={icon} size={18} color="#fff" /></View>
+      <View style={[styles.sectionIcon, { backgroundColor: theme.primarySoft }]}><Ionicons name={icon} size={18} color={theme.link} /></View>
       <AppText variant="heading" style={{ flex: 1, fontSize: 17 }}>{children}</AppText>
       {done && <Ionicons name="checkmark-circle" size={22} color={theme.success} />}
     </View>
@@ -330,24 +327,22 @@ function SectionTitle({ icon, color, done, children }: { icon: keyof typeof Ioni
 }
 
 const styles = StyleSheet.create({
-  heroShadow: { borderRadius: radius.xl, shadowColor: '#022b1c', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
   hero: { borderRadius: radius.xl, padding: 18, gap: 16, overflow: 'hidden' },
-  shield: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)' },
-  benefit: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
+  shield: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 3 },
+  benefit: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderRadius: radius.sm },
   stepDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   card: {
     borderRadius: radius.lg, borderWidth: 1, padding: 16, gap: 12,
-    shadowColor: '#0e231b', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1,
   },
-  sectionIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  sectionIcon: { width: 34, height: 34, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   country: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.md, borderWidth: 1.5 },
   prefix: { minHeight: 54, minWidth: 64, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: radius.md },
   phone: { flex: 1, minHeight: 54, borderRadius: radius.md, borderWidth: 1.5, paddingHorizontal: 14, fontSize: 18, fontWeight: '700', textAlign: 'left', writingDirection: 'ltr' },
   slot: { flex: 1, aspectRatio: 3 / 4, borderRadius: radius.md, borderWidth: 2, overflow: 'hidden' },
   slotEmpty: { borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 6 },
   slotNum: { position: 'absolute', top: 6, start: 6, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  remove: { position: 'absolute', top: 6, end: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(15,23,42,0.7)', alignItems: 'center', justifyContent: 'center' },
-  uploaded: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: 'rgba(7,120,79,0.55)', alignItems: 'center', justifyContent: 'center' },
+  remove: { position: 'absolute', top: 6, end: 6, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  uploaded: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
   privacy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, borderWidth: 1 },
-  privacyIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  privacyIcon: { width: 32, height: 32, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
 });
