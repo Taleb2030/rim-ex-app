@@ -29,6 +29,16 @@
     "toggleTheme": "Switch light/dark mode",
     "quickMenu": "Language and appearance"
   },
+  "network": {
+    "offline": "No internet connection",
+    "backOnline": "Back online",
+    "offlineTitle": "No internet connection",
+    "offlineBody": "Check your Wi-Fi or mobile data. We'll reconnect automatically when the network is back.",
+    "serverUnreachable": "Couldn't reach the server. The connection may be weak, please try again.",
+    "stillWorking": "Still working, slow connection…",
+    "waiting": "Waiting for connection…",
+    "slow": "Slow connection, this may take a moment."
+  },
   "lang": {
     "ar": "العربية",
     "en": "English",

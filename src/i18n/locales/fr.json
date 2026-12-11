@@ -29,6 +29,16 @@
     "toggleTheme": "Basculer clair/sombre",
     "quickMenu": "Langue et apparence"
   },
+  "network": {
+    "offline": "Pas de connexion Internet",
+    "backOnline": "Connexion rétablie",
+    "offlineTitle": "Pas de connexion Internet",
+    "offlineBody": "Vérifiez le Wi-Fi ou les données mobiles. La reconnexion se fera automatiquement.",
+    "serverUnreachable": "Impossible de joindre le serveur. La connexion est peut-être faible, réessayez.",
+    "stillWorking": "En cours, connexion lente…",
+    "waiting": "En attente de connexion…",
+    "slow": "Connexion lente, cela peut prendre un moment."
+  },
   "lang": {
     "ar": "العربية",
     "en": "English",

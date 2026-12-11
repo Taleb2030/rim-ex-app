@@ -9,13 +9,20 @@ export class AppError extends Error {
 
 const CODE_RE = /^[A-Z][A-Z_]+$/;
 
+/** خطأ اتصال (لا إنترنت أو انقطاع أثناء الطلب) */
+export function isNetworkError(e: unknown): boolean {
+  if (e instanceof AppError) return e.code === 'NETWORK';
+  const msg = (e as { message?: string } | undefined)?.message ?? '';
+  return /fetch|network|Load failed|timed? ?out/i.test(msg);
+}
+
 export function toAppError(e: unknown): AppError {
   if (e instanceof AppError) return e;
   const err = e as { message?: string; code?: string } | undefined;
   const msg = err?.message ?? '';
   if (CODE_RE.test(msg)) return new AppError(msg);
   if (err?.code === '23505' || /duplicate key/i.test(msg)) return new AppError('DUPLICATE');
-  if (/fetch|network|Load failed/i.test(msg)) return new AppError('NETWORK');
+  if (isNetworkError(e)) return new AppError('NETWORK');
   if (/row-level security|permission denied/i.test(msg)) return new AppError('NOT_ALLOWED');
   console.error(e);
   return new AppError('UNKNOWN');

@@ -12,6 +12,7 @@ import { applyThemePref } from '@/lib/appearance';
 import { BannedScreen } from '@/components/BannedScreen';
 import { ForcedPasswordScreen } from '@/components/ChangePasswordForm';
 import { ConfigMissingScreen } from '@/components/ConfigMissingScreen';
+import { OfflineScreen } from '@/components/NetworkStatus';
 import { missingConfig } from '@/lib/supabase';
 import { AppDataProvider } from '@/hooks/AppData';
 import { NotificationRouter } from '@/components/NotificationRouter';
@@ -21,12 +22,14 @@ import { useTranslation } from 'react-i18next';
 applyThemePref(); // الوضع الفاتح/الداكن المحفوظ قبل أول رسم
 
 function Gate() {
-  const { state } = useAuth();
+  const { state, refreshProfile } = useAuth();
   const theme = useTheme();
   const { t } = useTranslation();
   if (state.status === 'loading') {
     return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }}><ActivityIndicator color={theme.primary} /></View>;
   }
+  // فُتح التطبيق بلا إنترنت (أو الخادم لا يرد): رسالة واضحة وإعادة محاولة
+  if (state.status === 'offline') return <OfflineScreen onRetry={refreshProfile} />;
   // المحظور: شاشة كاملة بدل التطبيق (A13)
   if (state.status === 'ready' && state.profile.status === 'banned') return <BannedScreen />;
   // كلمة مرور مؤقتة من اللجنة: تغييرها أولاً (A18)

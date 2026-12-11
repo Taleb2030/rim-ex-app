@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/ui';
 import { QuickMenu } from '@/components/QuickMenu';
+import { OfflineBar } from '@/components/NetworkStatus';
 import { Stagger } from '@/components/FadeIn';
 import { FormScroll } from '@/components/FormScroll';
 import { AnimatedLogo, introDelay } from '@/components/Intro';
@@ -90,6 +91,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </Animated.View>
 
           <View style={styles.top}><QuickMenu /></View>
+          <OfflineBar pill />
 
           <View style={styles.brand}>
             <View style={styles.discWrap}>

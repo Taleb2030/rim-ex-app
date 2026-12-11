@@ -4,7 +4,7 @@
 // - حالة الاتصال، والتحديث عند العودة للتطبيق من الخلفية.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { useNetworkState } from 'expo-network';
+import { useOnline } from '@/hooks/useOnline';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { useAuth, useMe } from '@/auth/AuthProvider';
 import i18n from '@/i18n';
@@ -29,9 +29,7 @@ const AppDataContext = createContext<AppDataValue | null>(null);
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const me = useMe();
   const { refreshProfile } = useAuth();
-  const net = useNetworkState();
-  // undefined أثناء الفحص الأول: نعتبره متصلاً حتى لا يظهر الشريط لحظة
-  const online = net.isConnected !== false && net.isInternetReachable !== false;
+  const online = useOnline();
   const [activeTrades, setActiveTrades] = useState(0);
   const [unread, setUnread] = useState(0);
   const listeners = useRef(new Map<Topic, Set<Listener>>());

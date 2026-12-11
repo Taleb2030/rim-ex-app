@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/auth/AuthProvider';
 import { AppText } from '@/components/ui';
-import { useAppData } from '@/hooks/AppData';
+import { OfflineBar } from '@/components/NetworkStatus';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 
@@ -28,16 +28,7 @@ export function Screen({ title, left, right, children, scroll = true }: { title:
   );
 }
 
-export function OfflineBar() {
-  const { t } = useTranslation();
-  const { online } = useAppData();
-  if (online) return null;
-  return (
-    <View style={{ backgroundColor: '#1e293b', paddingVertical: 6 }}>
-      <AppText variant="small" color="#ffffff" style={{ textAlign: 'center', fontWeight: '600' }}>{t('common.offline')}</AppText>
-    </View>
-  );
-}
+export { OfflineBar };
 
 /** شريط حالة التوثيق حسب profiles.status (المحظور له شاشة كاملة) */
 export function StatusBanner() {

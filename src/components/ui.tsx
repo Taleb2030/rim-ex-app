@@ -16,6 +16,7 @@ import { radius, useTheme } from '@/lib/theme';
 import { LANGS, isRTL, setLanguage, type Lang } from '@/i18n';
 import { setThemePref } from '@/lib/appearance';
 import { useReducedMotion } from '@/lib/motion';
+import { useOnline } from '@/hooks/useOnline';
 import * as Haptics from 'expo-haptics';
 
 // ───────────── النص ─────────────
@@ -40,6 +41,19 @@ export function AppText({ variant = 'body', color, style, children, numberOfLine
   );
 }
 
+// ───────────── الانتظار الطويل ─────────────
+
+/** true إن بقي active صحيحاً أكثر من ms (طلب يتأخر بسبب اتصال ضعيف) */
+export function useTakingLong(active: boolean, ms: number): boolean {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setTimeout(() => setLong(true), ms);
+    return () => { clearTimeout(timer); setLong(false); };
+  }, [active, ms]);
+  return active && long;
+}
+
 // ───────────── الأزرار ─────────────
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -56,6 +70,9 @@ export function Button({ title, onPress, variant = 'secondary', loading, disable
     danger: { bg: theme.dangerSoft, fg: theme.danger, border: 'transparent' },
   }[variant];
   const off = disabled || loading;
+  const { t } = useTranslation();
+  // الطلب يتأخر: نطمئن المستخدم أنه ما زال يعمل بدل زر يدور بلا تفسير
+  const slow = useTakingLong(!!loading, 3000);
   return (
     <Pressable
       onPress={onPress}
@@ -77,7 +94,7 @@ export function Button({ title, onPress, variant = 'secondary', loading, disable
         />
       )}
       {loading ? <ActivityIndicator color={palette.fg} /> : icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
-      <Text style={[styles.buttonText, { color: palette.fg }]}>{title}</Text>
+      <Text style={[styles.buttonText, { color: palette.fg }]} numberOfLines={1}>{slow ? t('network.stillWorking') : title}</Text>
     </Pressable>
   );
 }
@@ -189,10 +206,17 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
 export function Loading() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const online = useOnline();
+  const slow = useTakingLong(true, 4000);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 48 }}>
-      <ActivityIndicator color={theme.muted} />
-      <AppText variant="small" color={theme.muted}>{t('common.loading')}</AppText>
+    <View style={{ alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 48, paddingHorizontal: 24 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <ActivityIndicator color={theme.muted} />
+        <AppText variant="small" color={theme.muted}>{online ? t('common.loading') : t('network.waiting')}</AppText>
+      </View>
+      {online && slow && (
+        <AppText variant="small" color={theme.muted} style={{ textAlign: 'center' }}>{t('network.slow')}</AppText>
+      )}
     </View>
   );
 }

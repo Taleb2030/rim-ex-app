@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import i18n from '@/i18n';
-import { AppError, rpc, toAppError } from '@/lib/api';
+import { AppError, isNetworkError, rpc, toAppError } from '@/lib/api';
 import { supabase, userEmail } from '@/lib/supabase';
 import { disablePush } from '@/services/push';
 import type { Profile } from '@/lib/types';
@@ -13,6 +13,8 @@ export type MyProfile = Profile & { notify_new_offers: boolean; must_change_pass
 type AuthState =
   | { status: 'loading' }
   | { status: 'signedOut' }
+  // تعذّر الوصول للخادم عند فتح التطبيق: شاشة "لا اتصال" مع إعادة المحاولة (لا نُخرج المستخدم)
+  | { status: 'offline' }
   | { status: 'ready'; session: Session; profile: MyProfile };
 
 type AuthContextValue = {
@@ -25,8 +27,10 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** null = لا ملف لهذا الحساب. يرمي عند فشل الطلب (انقطاع الاتصال) حتى لا يُعامل كحساب بلا ملف */
 async function fetchProfile(userId: string): Promise<MyProfile | null> {
-  const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle<MyProfile>();
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle<MyProfile>();
+  if (error) throw error;
   return data ?? null;
 }
 
@@ -52,7 +56,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState({ status: 'signedOut' });
       return;
     }
-    let profile = await fetchProfile(session.user.id);
+    let profile: MyProfile | null;
+    try {
+      profile = await fetchProfile(session.user.id);
+    } catch {
+      // الاتصال مقطوع أو ضعيف: من في التطبيق يبقى فيه، ومن يفتحه يرى شاشة "لا اتصال"
+      setState((prev) => (prev.status === 'ready' ? prev : { status: 'offline' }));
+      return;
+    }
     if (!profile) {
       // حساب بدون ملف مستخدم (مثلاً حساب لجنة): لا مكان له في التطبيق
       currentUserId.current = null;
@@ -70,8 +81,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  /** الجلسة المحفوظة ثم الملف. تجديد الجلسة قد يفشل بسبب الاتصال: لا نعتبره خروجاً */
+  const loadSession = useCallback(async () => {
+    const { data, error } = await supabase.auth.getSession();
+    if (!data.session && error && isNetworkError(error)) {
+      setState((prev) => (prev.status === 'ready' ? prev : { status: 'offline' }));
+      return;
+    }
+    await resolveSession(data.session);
+  }, [resolveSession]);
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => resolveSession(data.session));
+    // الحالة تتغير بعد انتظار getSession، لا بشكل متزامن
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadSession();
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       // لا نستدعي supabase داخل هذا الـ callback مباشرة (قد يعلق)
       if (event === 'SIGNED_OUT') setTimeout(() => resolveSession(null), 0);
@@ -79,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       else if (event === 'TOKEN_REFRESHED' && session) setState((s) => (s.status === 'ready' ? { ...s, session } : s));
     });
     return () => sub.subscription.unsubscribe();
-  }, [resolveSession]);
+  }, [resolveSession, loadSession]);
 
   const signIn = useCallback<AuthContextValue['signIn']>(async (username, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email: userEmail(username), password });
@@ -118,10 +141,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'signedOut' });
   }, []);
 
-  const refreshProfile = useCallback(async () => {
-    const { data } = await supabase.auth.getSession();
-    await resolveSession(data.session);
-  }, [resolveSession]);
+  // يُستدعى أيضاً لإعادة المحاولة من شاشة "لا اتصال"
+  const refreshProfile = loadSession;
 
   return <AuthContext.Provider value={{ state, signIn, signUp, signOut, refreshProfile }}>{children}</AuthContext.Provider>;
 }
