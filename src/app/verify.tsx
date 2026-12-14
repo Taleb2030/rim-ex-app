@@ -259,7 +259,7 @@ function Hero() {
     <View>
       <View style={[styles.hero, { backgroundColor: theme.hero }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 65, height: 64, alignItems: 'center', justifyContent: 'center' }}>
             <Animated.View
               style={{
                 position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: theme.gold,
