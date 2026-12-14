@@ -2,7 +2,7 @@
 // رأس زمردي (الصورة + الاسم + ثلاث إحصاءات زجاجية)، بطاقة توثيق ملوّنة حسب الحالة،
 // ثم إعدادات بأسلوب قوائم iPhone (أيقونة ملوّنة + عنوان + عنصر تحكم)، كلها تظهر بالتتابع.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Animated, Image, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Animated, Image, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
 import Constants from 'expo-constants';
@@ -369,7 +369,9 @@ function MiniScreen({ look }: { look: (typeof MINI)['light'] }) {
   );
 }
 
-/** التذييل: الشعار + الاسم + الإصدار */
+const CREATOR = { name: 'Mauri-Alpha', url: 'https://www.mauri-alpha.com/' };
+
+/** التذييل: الشعار + الاسم + الإصدار + رابط المطوّر */
 function Footer() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -380,6 +382,15 @@ function Footer() {
         {t('app.name')} · {t('profile.version', { version: Constants.expoConfig?.version ?? '1.0.0' })}
       </Text>
       <Text style={{ color: theme.muted, fontSize: 12, textAlign: 'center' }}>{t('profile.madeFor')}</Text>
+      <Pressable
+        onPress={() => { Linking.openURL(CREATOR.url).catch(() => undefined); }}
+        accessibilityRole="link"
+        style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      >
+        <Text style={{ color: theme.muted, fontSize: 12, textAlign: 'center' }}>
+          {t('profile.createdBy')} <Text style={{ color: theme.link, fontWeight: '700', textDecorationLine: 'underline' }}>{CREATOR.name}</Text>
+        </Text>
+      </Pressable>
     </View>
   );
 }
