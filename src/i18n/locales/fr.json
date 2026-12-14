@@ -53,20 +53,18 @@
   },
   "login": {
     "title": "Connexion",
-    "username": "Nom d'utilisateur",
+    "username": "E-mail ou nom d'utilisateur",
     "password": "Mot de passe",
     "submit": "Se connecter",
     "noAccount": "Pas encore de compte ?",
     "createAccount": "Créer un compte",
     "forgot": "Mot de passe oublié ?",
-    "forgotText": "Contactez le comité pour réinitialiser votre mot de passe",
-    "invalid": "Nom d'utilisateur ou mot de passe incorrect"
+    "invalid": "E-mail, nom d'utilisateur ou mot de passe incorrect"
   },
   "signup": {
     "title": "Créer un compte",
     "fullName": "Nom complet",
     "fullNameHint": "Écrivez votre nom exactement comme sur votre passeport",
-    "username": "Nom d'utilisateur (pour se connecter)",
     "usernameHint": "Lettres minuscules, chiffres et _, de 3 à 20",
     "usernameTaken": "Ce nom d'utilisateur est déjà pris",
     "usernameAvailable": "Disponible ✔",
@@ -77,7 +75,36 @@
     "mismatch": "Les mots de passe ne correspondent pas",
     "submit": "Créer le compte",
     "haveAccount": "Vous avez déjà un compte ?",
-    "login": "Se connecter"
+    "login": "Se connecter",
+    "email": "E-mail",
+    "emailHint": "En cas d'oubli du mot de passe, le code est envoyé ici. Vérifiez l'adresse."
+  },
+  "forgot": {
+    "title": "Réinitialiser le mot de passe",
+    "intro": "Entrez l'e-mail de votre compte et nous vous enverrons un code.",
+    "sent": "Si {{email}} a un compte, un code est en route. Regardez aussi dans les spams.",
+    "submit": "Enregistrer et se connecter",
+    "noEmail": "Pas d'e-mail sur votre compte ? Contactez le comité pour réinitialiser votre mot de passe.",
+    "back": "Retour à la connexion"
+  },
+  "emailCode": {
+    "label": "Code",
+    "hint": "Les chiffres reçus par e-mail",
+    "send": "Envoyer le code",
+    "resend": "Renvoyer le code",
+    "resendIn": "Renvoyer dans {{seconds}} s",
+    "otherEmail": "Utiliser un autre e-mail"
+  },
+  "emailForm": {
+    "intro": "Cet e-mail sert à vous connecter et à réinitialiser votre mot de passe. Les autres utilisateurs ne le voient jamais.",
+    "new": "Nouvel e-mail",
+    "sent": "Nous avons envoyé un code à {{email}}. Regardez aussi dans les spams.",
+    "confirm": "Confirmer l'e-mail",
+    "done": "E-mail enregistré"
+  },
+  "usernameForm": {
+    "intro": "Connectez-vous avec votre nom d'utilisateur ou votre e-mail. Les autres utilisateurs voient ce nom. Vous ne pouvez le choisir qu'une fois.",
+    "done": "Nom d'utilisateur enregistré"
   },
   "changePassword": {
     "title": "Changez votre mot de passe",
@@ -323,7 +350,11 @@
     "blocked": "Vous avez bloqué cet utilisateur",
     "blockedUsers": "Utilisateurs bloqués",
     "blockedHint": "Les personnes que vous avez bloquées",
-    "noBlocked": "Vous n’avez bloqué personne."
+    "noBlocked": "Vous n’avez bloqué personne.",
+    "email": "E-mail",
+    "emailHint": "Pour réinitialiser vous-même votre mot de passe",
+    "username": "Nom d'utilisateur",
+    "usernameHint": "Facultatif. Choisissez-en un pour vous connecter"
   },
   "verify": {
     "title": "Vérifier votre compte",
@@ -393,7 +424,6 @@
     "INVALID_USERNAME": "Nom d'utilisateur invalide.",
     "INVALID_FULL_NAME": "Nom complet invalide.",
     "SIGNUP_NOT_ALLOWED": "Inscription non autorisée.",
-    "USER_EXISTS": "Ce nom d'utilisateur est déjà pris.",
     "WEAK_PASSWORD": "Mot de passe trop faible (8 caractères minimum).",
     "SAME_PASSWORD": "Choisissez un mot de passe différent de l'actuel.",
     "DUPLICATE": "Déjà envoyé.",
@@ -406,7 +436,15 @@
     "ACTIVE_TRADE": "Vous avez un échange en cours. Terminez-le ou annulez-le avant de supprimer votre compte.",
     "BLOCKED": "Vous ne pouvez pas échanger ni discuter avec cet utilisateur.",
     "INVALID_USER": "Cet utilisateur n’est pas valide.",
-    "REPORT_OPEN": "Un signalement vous concernant est en cours d’examen. Vous pourrez supprimer votre compte une fois qu’il sera clos."
+    "REPORT_OPEN": "Un signalement vous concernant est en cours d’examen. Vous pourrez supprimer votre compte une fois qu’il sera clos.",
+    "EMAIL_EXISTS": "Cet e-mail a déjà un compte.",
+    "INVALID_EMAIL": "Cette adresse e-mail n'est pas valide.",
+    "INVALID_CODE": "Le code est incorrect ou a expiré.",
+    "EMAIL_SEND_FAILED": "Impossible d'envoyer l'e-mail pour le moment. Réessayez un peu plus tard.",
+    "EMAIL_RATE_LIMIT": "Trop d'e-mails envoyés. Patientez un peu et réessayez.",
+    "TOO_MANY_ATTEMPTS": "Trop de tentatives. Patientez quelques minutes et réessayez.",
+    "USERNAME_TAKEN": "Ce nom d'utilisateur est déjà pris.",
+    "USERNAME_ALREADY_SET": "Vous avez déjà choisi votre nom d'utilisateur."
   },
   "viewer": {
     "zoomIn": "Agrandir",

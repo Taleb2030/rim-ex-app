@@ -1,14 +1,15 @@
 // الجلسة + الملف الشخصي (نفس منطق الموقع).
-// الدخول باسم المستخدم وكلمة المرور، والبريد داخلي ومصنوع (A2).
+// الدخول بالبريد أو باسم المستخدم. من سجّل باسم المستخدم فقط بريده داخلي ومصنوع (A2).
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import i18n from '@/i18n';
-import { AppError, isNetworkError, rpc, toAppError } from '@/lib/api';
-import { supabase, userEmail } from '@/lib/supabase';
+import { AppError, authError, invokeFunction, isNetworkError, rpc, toAppError } from '@/lib/api';
+import { cleanEmail, realEmail, supabase, userEmail, USERNAME_RE } from '@/lib/supabase';
 import { disablePush } from '@/services/push';
 import type { Profile } from '@/lib/types';
 
-export type MyProfile = Profile & { notify_new_offers: boolean; must_change_password: boolean };
+/** username_is_auto: اسم مؤقت أعطاه الخادم لمن سجّل بالبريد ولم يختر اسماً بعد */
+export type MyProfile = Profile & { username_is_auto?: boolean; notify_new_offers: boolean; must_change_password: boolean };
 
 type AuthState =
   | { status: 'loading' }
@@ -19,8 +20,8 @@ type AuthState =
 
 type AuthContextValue = {
   state: AuthState;
-  signIn: (username: string, password: string) => Promise<'ok' | 'invalid'>;
-  signUp: (input: { fullName: string; username: string; password: string }) => Promise<void>;
+  signIn: (emailOrUsername: string, password: string) => Promise<'ok' | 'invalid'>;
+  signUp: (input: { fullName: string; email: string; password: string }) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 };
@@ -32,6 +33,30 @@ async function fetchProfile(userId: string): Promise<MyProfile | null> {
   const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle<MyProfile>();
   if (error) throw error;
   return data ?? null;
+}
+
+/** null = بيانات غير صحيحة */
+async function passwordSession(email: string, password: string): Promise<Session | null> {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (isNetworkError(error)) throw new AppError('NETWORK');
+    if (error.code === 'over_request_rate_limit') throw authError(error);
+  }
+  return data.session;
+}
+
+/** اسم مستخدم لحساب بريده حقيقي: الخادم يعرف البريد ويعيد الجلسة فقط (Edge Function ‏username-login) */
+async function usernameSession(username: string, password: string): Promise<Session | null> {
+  let tokens: { access_token: string; refresh_token: string };
+  try {
+    tokens = await invokeFunction('username-login', { username, password });
+  } catch (e) {
+    if (['NETWORK', 'TOO_MANY_ATTEMPTS', 'INTERNAL_ERROR'].includes(toAppError(e).code)) throw e;
+    return null;
+  }
+  const { data, error } = await supabase.auth.setSession(tokens);
+  if (error) throw toAppError(error);
+  return data.session;
 }
 
 /** لغة الإشعارات في الحساب تتبع لغة التطبيق */
@@ -104,32 +129,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [resolveSession, loadSession]);
 
-  const signIn = useCallback<AuthContextValue['signIn']>(async (username, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: userEmail(username), password });
-    if (error || !data.session) {
-      if (error && /fetch|network/i.test(error.message)) throw new AppError('NETWORK');
-      return 'invalid';
+  const signIn = useCallback<AuthContextValue['signIn']>(async (emailOrUsername, password) => {
+    const id = cleanEmail(emailOrUsername);
+    let session: Session | null;
+    if (id.includes('@') && realEmail(id)) {
+      session = await passwordSession(id, password);
+    } else {
+      session = await passwordSession(userEmail(id), password);
+      if (!session && USERNAME_RE.test(id)) session = await usernameSession(id, password);
     }
-    if (!(await fetchProfile(data.session.user.id))) {
+    if (!session) return 'invalid';
+    if (!(await fetchProfile(session.user.id))) {
       await supabase.auth.signOut();
       return 'invalid';
     }
-    await resolveSession(data.session);
+    await resolveSession(session);
     return 'ok';
   }, [resolveSession]);
 
-  const signUp = useCallback<AuthContextValue['signUp']>(async ({ fullName, username, password }) => {
+  const signUp = useCallback<AuthContextValue['signUp']>(async ({ fullName, email, password }) => {
     const { data, error } = await supabase.auth.signUp({
-      email: userEmail(username),
+      email: cleanEmail(email),
       password,
       options: { data: { full_name: fullName.trim().replace(/\s+/g, ' '), language: i18n.language } },
     });
-    if (error) {
-      const code = (error as { code?: string }).code;
-      if (code === 'user_already_exists' || /already registered/i.test(error.message)) throw new AppError('USER_EXISTS');
-      if (code === 'weak_password') throw new AppError('WEAK_PASSWORD');
-      throw toAppError(error);
-    }
+    if (error) throw authError(error);
     if (!data.session) throw new AppError('UNKNOWN');
     await resolveSession(data.session);
   }, [resolveSession]);

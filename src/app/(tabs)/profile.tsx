@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth, useMe } from '@/auth/AuthProvider';
+import { EmailForm, UsernameForm } from '@/components/AccountForms';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { FadeIn } from '@/components/FadeIn';
 import { ProfileHeader } from '@/components/ProfileHeader';
@@ -20,7 +21,7 @@ import { useLoop, useReducedMotion } from '@/lib/motion';
 import { invokeFunction, must, rpc } from '@/lib/api';
 import { openSettingsForPush } from '@/services/push';
 import { usePushToggle } from '@/hooks/usePushToggle';
-import { supabase } from '@/lib/supabase';
+import { realEmail, supabase } from '@/lib/supabase';
 import { radius, useTheme, themePreview } from '@/lib/theme';
 import { isRTL } from '@/i18n';
 import { getThemePref, setThemePref, type ThemePref } from '@/lib/appearance';
@@ -30,10 +31,13 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const me = useMe();
   const [themePref, setThemePrefState] = useState<ThemePref>(getThemePref);
-  const { signOut } = useAuth();
+  const { state, signOut } = useAuth();
+  const email = state.status === 'ready' ? realEmail(state.session.user.email) : null;
   const { push, toggle: togglePush, locked: pushLocked, error: pushError } = usePushToggle();
   const [passwordOpen, setPasswordOpen] = useState(false);
-  const [passwordDone, setPasswordDone] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [usernameOpen, setUsernameOpen] = useState(false);
+  const [done, setDone] = useState<string | null>(null); // مفتاح رسالة النجاح
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [blockedOpen, setBlockedOpen] = useState(false);
 
@@ -90,9 +94,13 @@ export default function ProfileScreen() {
 
       <FadeIn delay={270} style={{ gap: 8 }}>
         <SectionTitle>{t('profile.account')}</SectionTitle>
-        {passwordDone && <FadeIn distance={8}><Notice tone="success">{t('changePassword.done')}</Notice></FadeIn>}
+        {done && <FadeIn key={done} distance={8}><Notice tone="success">{t(done)}</Notice></FadeIn>}
         <View style={[styles.group, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <SettingRow icon="key-outline" label={t('profile.changePassword')} hint={t('profile.passwordHint')} onPress={() => { setPasswordDone(false); setPasswordOpen(true); }} />
+          <SettingRow icon="mail-outline" label={t('profile.email')} hint={email ?? t('profile.emailHint')} onPress={() => { setDone(null); setEmailOpen(true); }} />
+          {me.username_is_auto
+            ? <SettingRow icon="at-outline" label={t('profile.username')} hint={t('profile.usernameHint')} onPress={() => { setDone(null); setUsernameOpen(true); }} />
+            : <SettingRow icon="at-outline" label={t('profile.username')} hint={me.username} />}
+          <SettingRow icon="key-outline" label={t('profile.changePassword')} hint={t('profile.passwordHint')} onPress={() => { setDone(null); setPasswordOpen(true); }} />
           <SettingRow icon="ban-outline" label={t('profile.blockedUsers')} hint={t('profile.blockedHint')} onPress={() => setBlockedOpen(true)} />
           <SettingRow icon="log-out-outline" label={t('profile.signOut')} onPress={confirmSignOut} />
           <SettingRow icon="trash-outline" label={t('profile.deleteAccount')} hint={t('profile.deleteHint')} labelColor={theme.danger} onPress={() => setDeleteOpen(true)} last />
@@ -109,8 +117,16 @@ export default function ProfileScreen() {
         <DeleteAccount onCancel={() => setDeleteOpen(false)} onDeleted={signOut} />
       </Sheet>
 
+      <Sheet open={emailOpen} onClose={() => setEmailOpen(false)} title={t('profile.email')}>
+        {emailOpen && <EmailForm current={email} onDone={() => { setEmailOpen(false); setDone('emailForm.done'); }} />}
+      </Sheet>
+
+      <Sheet open={usernameOpen} onClose={() => setUsernameOpen(false)} title={t('profile.username')}>
+        {usernameOpen && <UsernameForm onDone={() => { setUsernameOpen(false); setDone('usernameForm.done'); }} />}
+      </Sheet>
+
       <Sheet open={passwordOpen} onClose={() => setPasswordOpen(false)} title={t('profile.changePassword')}>
-        <ChangePasswordForm onDone={() => { setPasswordOpen(false); setPasswordDone(true); }} />
+        <ChangePasswordForm onDone={() => { setPasswordOpen(false); setDone('changePassword.done'); }} />
       </Sheet>
     </Screen>
   );

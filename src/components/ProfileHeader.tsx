@@ -12,7 +12,7 @@ import { radius, useTheme } from '@/lib/theme';
 import { isRTL } from '@/i18n';
 import type { Profile } from '@/lib/types';
 
-type P = Pick<Profile, 'full_name' | 'username' | 'status' | 'rating_avg' | 'rating_count' | 'completed_trades' | 'created_at'>;
+type P = Pick<Profile, 'full_name' | 'username' | 'status' | 'rating_avg' | 'rating_count' | 'completed_trades' | 'created_at'> & { username_is_auto?: boolean };
 
 /** variant: "me" = صورة ذهبية بحرف أخضر، "other" = الصورة الرمزية العادية */
 export function ProfileHeader({ profile, variant = 'other' }: { profile: P; variant?: 'me' | 'other' }) {
@@ -41,9 +41,11 @@ export function ProfileHeader({ profile, variant = 'other' }: { profile: P; vari
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[styles.name, { color: theme.heroFg, writingDirection: isRTL() ? 'rtl' : 'ltr' }]} numberOfLines={2}>{profile.full_name}</Text>
             {/* داخل صف: يلتصق ببداية الواجهة (يمين العربية) تحت الاسم، مع بقائه من اليسار لليمين */}
-            <View style={{ flexDirection: 'row' }}>
-              <Num style={{ color: theme.heroFg2, fontSize: 14 }}>@{profile.username}</Num>
-            </View>
+            {!profile.username_is_auto && (
+              <View style={{ flexDirection: 'row' }}>
+                <Num style={{ color: theme.heroFg2, fontSize: 14 }}>@{profile.username}</Num>
+              </View>
+            )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 }}>
               {verified && (
                 <View style={[styles.pill, { backgroundColor: theme.heroTile }]}>

@@ -28,6 +28,26 @@ export function toAppError(e: unknown): AppError {
   return new AppError('UNKNOWN');
 }
 
+const AUTH_CODES: Record<string, string> = {
+  same_password: 'SAME_PASSWORD',
+  weak_password: 'WEAK_PASSWORD',
+  user_already_exists: 'EMAIL_EXISTS',
+  email_exists: 'EMAIL_EXISTS',
+  email_address_invalid: 'INVALID_EMAIL',
+  otp_expired: 'INVALID_CODE', // نفس الرمز للخاطئ والمنتهي
+  over_email_send_rate_limit: 'EMAIL_RATE_LIMIT',
+  over_request_rate_limit: 'TOO_MANY_ATTEMPTS',
+};
+
+/** خطأ Supabase Auth إلى رمز تترجمه الواجهة */
+export function authError(e: unknown): AppError {
+  const code = AUTH_CODES[(e as { code?: string }).code ?? ''];
+  if (code) return new AppError(code);
+  // خادم البريد رفض الإرسال (إعدادات SMTP في Supabase)
+  if (/^Error sending .*email/i.test((e as { message?: string }).message ?? '')) return new AppError('EMAIL_SEND_FAILED');
+  return toAppError(e);
+}
+
 /** يرجع data أو يرمي AppError */
 export function must<T>(res: { data: T | null; error: unknown }): T {
   if (res.error) throw toAppError(res.error);
@@ -58,6 +78,7 @@ export async function uploadFile(bucket: string, path: string, file: ArrayBuffer
 export async function invokeFunction<T = unknown>(name: string, body: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (error) {
+    if ((error as { name?: string }).name === 'FunctionsFetchError') throw new AppError('NETWORK');
     const res = (error as { context?: Response }).context;
     let code: string | undefined;
     try { code = res ? ((await res.json()) as { error?: string }).error : undefined; } catch { /* ليس JSON */ }

@@ -24,7 +24,19 @@ AppState.addEventListener('change', (state) => {
   else supabase.auth.stopAutoRefresh();
 });
 
-/** البريد الداخلي للمستخدم (A2): نفس حسابات الموقع */
+/** عميل لا يُحفظ ولا يمس الجلسة الحالية (استعادة كلمة المرور) */
+export const createTemporaryClient = () => createClient(missingConfig ? 'https://missing.supabase.co' : url!, key ?? 'missing', {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'rimex-recovery' },
+});
+
+/** البريد الداخلي لمن سجّل باسم المستخدم (A2): نفس حسابات الموقع */
 export const userEmail = (username: string) => `${username.trim().toLowerCase().split('@')[0]}@users.hawwili.app`;
 
+/** البريد الحقيقي، أو null إذا كان الحساب باسم المستخدم فقط */
+export const realEmail = (email: string | undefined) => (email && !/[@.]hawwili\.app$/i.test(email) ? email : null);
+
+export const cleanEmail = (s: string) => s.trim().toLowerCase();
+export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+/** الرمز الذي يصل بالبريد: 6 أرقام (الطول إعداد في Supabase، من 6 إلى 10) */
+export const EMAIL_CODE_RE = /^\d{6,10}$/;
 export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;

@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { AuthShell } from '@/components/AuthShell';
 import { AppText, Button, ErrorBox, Field, Notice } from '@/components/ui';
 import { useAction } from '@/hooks/useAsync';
-import { AppError, rpc, toAppError } from '@/lib/api';
+import { authError, rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 
 export function ChangePasswordForm({ forced, onDone }: { forced?: boolean; onDone?: () => void }) {
@@ -20,13 +20,8 @@ export function ChangePasswordForm({ forced, onDone }: { forced?: boolean; onDon
   const submit = async () => {
     if (!ok) return;
     const done = await run(async () => {
-      const { error: authError } = await supabase.auth.updateUser({ password });
-      if (authError) {
-        const code = (authError as { code?: string }).code;
-        if (code === 'same_password') throw new AppError('SAME_PASSWORD');
-        if (code === 'weak_password') throw new AppError('WEAK_PASSWORD');
-        throw toAppError(authError);
-      }
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw authError(updateError);
       await rpc('clear_must_change_password');
       await refreshProfile();
       return true;
