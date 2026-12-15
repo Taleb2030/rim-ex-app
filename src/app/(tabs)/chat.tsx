@@ -6,7 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { isRTL } from '@/i18n';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useMe } from '@/auth/AuthProvider';
+import { useMaybeMe, useMe } from '@/auth/AuthProvider';
+import { GuestPrompt } from '@/components/Guest';
 import { preview } from '@/components/chat';
 import { Screen } from '@/components/Screen';
 import { AppText, Avatar, ErrorBox, Loading, Num, VerifiedMark } from '@/components/ui';
@@ -31,7 +32,19 @@ type Conversation = {
   unread: number;
 };
 
+/** الزائر بلا حساب: دعوة لإنشاء حساب بدل المحادثات */
 export default function ChatListScreen() {
+  const { t } = useTranslation();
+  const me = useMaybeMe();
+  if (me) return <MyChatsScreen />;
+  return (
+    <Screen title={t('chat.title')} scroll={false}>
+      <GuestPrompt icon="chatbubbles-outline" title={t('guest.chatTitle')} text={t('guest.chatText')} />
+    </Screen>
+  );
+}
+
+function MyChatsScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   // نقطة الحالة: أخضر للصفقة النشطة، وأخضر داكن 30% لغيرها

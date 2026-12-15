@@ -1,4 +1,6 @@
-// الجذر: اللغة والاتجاه + الجلسة + توجيه المسجَّل وغير المسجَّل
+// الجذر: اللغة والاتجاه + الجلسة + التوجيه.
+// الرئيسية وأقسامها مفتوحة للجميع (الزائر يتصفح بلا حساب)؛ الدخول والتسجيل للزائر فقط،
+// والشاشات التي تنفّذ عمليات (المحادثة، التوثيق، نشر عرض، ملف عضو) للمسجَّل فقط.
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { LocaleProvider, Stack } from 'expo-router';
@@ -50,11 +52,11 @@ function Gate() {
         headerBackTitle: t('common.back'),
       }}
     >
+      <Stack.Screen name="(tabs)" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="verify" options={{ headerShown: true }} />
         <Stack.Screen name="offer" options={{ headerShown: true, presentation: 'modal' }} />

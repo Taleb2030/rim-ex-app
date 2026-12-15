@@ -6,7 +6,8 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { useMe } from '@/auth/AuthProvider';
+import { useMaybeMe, useMe } from '@/auth/AuthProvider';
+import { GuestPrompt } from '@/components/Guest';
 import { Screen } from '@/components/Screen';
 import {
   Amount, AppText, Avatar, Badge, Button, Countdown, ErrorBox, Loading, Notice, Num, OfferStatusBadge, TradeStatusBadge, useErrorText,
@@ -28,7 +29,19 @@ type Tab = 'offers' | 'trades';
 type MyOffer = Offer & { note: string | null; created_at: string };
 type TradeRow = Trade & { offer: { have_currency: Currency } | null };
 
+/** الزائر بلا حساب: دعوة لإنشاء حساب بدل عروضي وصفقاتي */
 export default function TradeScreen() {
+  const { t } = useTranslation();
+  const me = useMaybeMe();
+  if (me) return <MyTradeScreen />;
+  return (
+    <Screen title={t('trade.title')} scroll={false}>
+      <GuestPrompt icon="swap-horizontal" title={t('guest.myTradesTitle')} text={t('guest.myTradesText')} />
+    </Screen>
+  );
+}
+
+function MyTradeScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   // ?tab=trades و ?flash=published|updated بعد حفظ عرض

@@ -459,6 +459,21 @@
     "trustChat": "Discussion sécurisée",
     "trustRates": "Taux équitables"
   },
+  "guest": {
+    "createAccount": "Créer un compte gratuit",
+    "signIn": "Se connecter",
+    "browse": "Voir les offres",
+    "welcome": "Bienvenue",
+    "member": "Membre",
+    "tradeTitle": "Créez un compte pour échanger",
+    "tradeText": "Le compte est gratuit. Après l'inscription, faites vérifier votre compte une fois, puis vous pourrez lancer des échanges et publier vos offres.",
+    "myTradesTitle": "Vos offres et échanges",
+    "myTradesText": "Créez un compte gratuit pour publier des offres et suivre vos échanges.",
+    "chatTitle": "Vos conversations",
+    "chatText": "Chaque échange a sa propre discussion. Créez un compte gratuit pour commencer.",
+    "menuTitle": "Vous naviguez en invité",
+    "menuText": "Connectez-vous pour échanger et discuter."
+  },
   "menu": {
     "viewProfile": "Voir mon profil",
     "allSettings": "Tous les réglages",

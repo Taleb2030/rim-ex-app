@@ -1,15 +1,17 @@
-// القسم 1: الرئيسية (02 §4) — أفضل سعر الآن + قائمة العروض + بدء صفقة
+// القسم 1: الرئيسية (02 §4) — أفضل سعر الآن + قائمة العروض + بدء صفقة.
+// مفتوحة للزائر بلا حساب: العروض من public_offers() (بلا أسماء)، والتحديث بالسحب.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { OFFER_SELECT, OfferCard, StartTradeSheet, type OfferWithOwner } from '@/components/offers';
+import { OFFER_SELECT, OfferCard, StartTradeSheet, fromPublicOffer, type OfferWithOwner } from '@/components/offers';
+import { SignInPill } from '@/components/Guest';
 import { Screen } from '@/components/Screen';
 import { AppText, ErrorBox, Loading, Num, Segmented } from '@/components/ui';
 import { FadeIn } from '@/components/FadeIn';
-import { useMe } from '@/auth/AuthProvider';
+import { useMaybeMe } from '@/auth/AuthProvider';
 import { useDebouncedRealtime } from '@/hooks/AppData';
 import { useAsync } from '@/hooks/useAsync';
 import { must } from '@/lib/api';
@@ -38,9 +40,12 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const list = useRef<FlatList<OfferWithOwner>>(null);
   const heroIn = useFadeUp();
-  const me = useMe();
+  const me = useMaybeMe();
+  const guest = !me;
 
   const { data, error, loading, reload } = useAsync(async () => {
+    // الزائر: القائمة العامة فقط (لا يقرأ الجداول)
+    if (guest) return (must(await supabase.rpc('public_offers')) as Parameters<typeof fromPublicOffer>[0][]).map(fromPublicOffer);
     const [offers, blocks] = await Promise.all([
       supabase.from('offers').select(OFFER_SELECT).in('status', ['open', 'locked']).limit(500),
       supabase.from('user_blocks').select('blocked_id'),
@@ -48,7 +53,7 @@ export default function HomeScreen() {
     // عروض من حظرتهم لا تظهر
     const hidden = new Set(((blocks.data ?? []) as { blocked_id: string }[]).map((b) => b.blocked_id));
     return (must(offers) as unknown as OfferWithOwner[]).filter((o) => !hidden.has(o.owner_id));
-  }, []);
+  }, [guest]);
 
   // تحديث مباشر: عرض جديد، قُفل، عاد مفتوحاً
   useDebouncedRealtime(['offers'], reload);
@@ -131,7 +136,7 @@ export default function HomeScreen() {
       scroll={false}
       left={<Image source={require('../../../assets/brand.png')} style={{ width: 42, height: 42, borderRadius: 13 }} accessibilityIgnoresInvertColors />}
       title={<Greeting />}
-      right={<AvatarMenuButton name={me.full_name ?? ''} />}
+      right={me ? <AvatarMenuButton name={me.full_name ?? ''} /> : <SignInPill />}
     >
       <Animated.FlatList
         ref={list}
@@ -159,13 +164,13 @@ const Separator = () => <View style={{ height: 12 }} />;
 function Greeting() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const me = useMe();
+  const me = useMaybeMe();
   const [hour] = useState(() => new Date().getHours());
   const key = hour < 12 && hour >= 4 ? 'home.greetMorning' : hour < 18 && hour >= 12 ? 'home.greetAfternoon' : 'home.greetEvening';
-  const first = me.full_name?.trim().split(/\s+/)[0] ?? '';
+  const first = me?.full_name?.trim().split(/\s+/)[0] ?? '';
   return (
     <View style={{ flexShrink: 1 }}>
-      <AppText variant="small" color={theme.foreground2} style={{ fontSize: 13, fontWeight: '500' }}>{t(key)}</AppText>
+      <AppText variant="small" color={theme.foreground2} style={{ fontSize: 13, fontWeight: '500' }}>{me ? t(key) : t('guest.welcome')}</AppText>
       <AppText variant="title" numberOfLines={1} style={{ fontSize: 22, fontWeight: '700' }}>{first || t('app.name')}</AppText>
     </View>
   );

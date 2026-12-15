@@ -177,6 +177,12 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
+/** الملف الشخصي، أو null للزائر (يتصفح بلا حساب) */
+export function useMaybeMe(): MyProfile | null {
+  const { state } = useAuth();
+  return state.status === 'ready' ? state.profile : null;
+}
+
 export function useMe(): MyProfile {
   const { state } = useAuth();
   if (state.status !== 'ready') throw new Error('useMe before sign-in');

@@ -459,6 +459,21 @@
     "trustChat": "Secure chat",
     "trustRates": "Fair rates"
   },
+  "guest": {
+    "createAccount": "Create a free account",
+    "signIn": "Sign in",
+    "browse": "Browse offers",
+    "welcome": "Welcome",
+    "member": "Member",
+    "tradeTitle": "Create an account to trade",
+    "tradeText": "Accounts are free. After you sign up, verify your account once, then you can start trades and post your own offers.",
+    "myTradesTitle": "Your offers and trades",
+    "myTradesText": "Create a free account to post offers and follow your trades.",
+    "chatTitle": "Your conversations",
+    "chatText": "Each trade has its own chat. Create a free account to start one.",
+    "menuTitle": "You're browsing as a guest",
+    "menuText": "Sign in to trade and chat."
+  },
   "menu": {
     "viewProfile": "View my profile",
     "allSettings": "All settings",

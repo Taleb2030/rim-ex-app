@@ -5,7 +5,10 @@
 // عند التنقل بين الدخول والتسجيل يبقى الشريط ثابتاً ولا تتكرر إلا حركة الحقول.
 // كل الحركة تتوقف عند "تقليل الحركة" في إعدادات الجهاز.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useAuth } from '@/auth/AuthProvider';
+import { isRTL } from '@/i18n';
 import { AnimatedText, Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -75,7 +78,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <FormScroll still contentContainerStyle={styles.scroll}>
         <View style={[styles.band, { backgroundColor: theme.hero, paddingTop: insets.top + 8 }]}>
 
-          <View style={styles.top}><QuickMenu /></View>
+          <View style={styles.top}>
+            <BrowseButton />
+            <View style={{ flex: 1 }} />
+            <QuickMenu />
+          </View>
           <OfflineBar pill />
 
           <View style={styles.brand}>
@@ -127,11 +134,31 @@ export function AuthShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** الزائر فتح الدخول/التسجيل من التصفح: زر للعودة إلى العروض (لا يظهر في تغيير كلمة المرور الإجباري) */
+function BrowseButton() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { state } = useAuth();
+  if (state.status !== 'signedOut') return null;
+  return (
+    <Pressable
+      onPress={() => router.dismissTo('/')}
+      accessibilityRole="button"
+      hitSlop={6}
+      style={({ pressed }) => [styles.browse, { backgroundColor: theme.heroCream, borderColor: theme.heroCreamBorder, opacity: pressed ? 0.8 : 1 }]}
+    >
+      <Ionicons name="chevron-back" size={18} color={theme.heroFg} style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
+      <Text style={{ color: theme.heroFg, fontSize: 14, fontWeight: '700' }}>{t('guest.browse')}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  browse: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingStart: 10, paddingEnd: 14, borderRadius: 22, borderWidth: 1 },
   overscroll: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
   scroll: { flexGrow: 1 },
   band: { paddingHorizontal: 20, paddingBottom: 48, overflow: 'hidden' },
-  top: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brand: { alignItems: 'center', gap: 2, marginTop: 4 },
   discWrap: { width: DISC, height: DISC, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   ripple: { position: 'absolute', width: DISC, height: DISC, borderRadius: DISC / 2, borderWidth: 2 },

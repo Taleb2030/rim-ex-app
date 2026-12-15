@@ -2,6 +2,7 @@
 // وقبل الدخول من زر في أعلى شاشات الدخول والتسجيل (تنبثق من الأعلى).
 // بعد الدخول: بطاقتي (تفتح ملفي) + الإشعارات + اللغة + المظهر + رابط كل الإعدادات.
 // قبل الدخول (شاشات الدخول والتسجيل): اللغة والمظهر فقط.
+// الزائر يتصفح بلا حساب (من الشريط السفلي): بطاقة "أنت تتصفح كزائر" مع الدخول وإنشاء حساب، ثم اللغة والمظهر.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -11,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useAuth, type MyProfile } from '@/auth/AuthProvider';
+import { openAuth } from '@/components/Guest';
 import { usePushToggle } from '@/hooks/usePushToggle';
 import { getThemePref, setThemePref, type ThemePref } from '@/lib/appearance';
 import { useReducedMotion } from '@/lib/motion';
@@ -59,8 +61,8 @@ export function AvatarMenuButton({ name }: { name: string }) {
   );
 }
 
-/** top: تحت زر الرأس. bottom: فوق الشريط السفلي، جهة النهاية */
-export function MenuPanel({ onClose, placement = 'top' }: { onClose: () => void; placement?: 'top' | 'bottom' }) {
+/** top: تحت زر الرأس. bottom: فوق الشريط السفلي، جهة النهاية. guestCard: دعوة الزائر للدخول (ليس في شاشات الدخول نفسها) */
+export function MenuPanel({ onClose, placement = 'top', guestCard = false }: { onClose: () => void; placement?: 'top' | 'bottom'; guestCard?: boolean }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -110,6 +112,7 @@ export function MenuPanel({ onClose, placement = 'top' }: { onClose: () => void;
           ]}
         >
           {me && <MeCard me={me} onPress={() => close(() => router.navigate('/(tabs)/profile'))} />}
+          {!me && guestCard && <GuestCard onPick={(to) => close(() => openAuth(to))} />}
 
           {me && (
             <Group>
@@ -164,6 +167,45 @@ function MeCard({ me, onPress }: { me: MyProfile; onPress: () => void }) {
         </View>
       )}
     </Pressable>
+  );
+}
+
+/** الزائر: بطاقة خضراء مثل "بطاقتي" مع زرّي الدخول وإنشاء حساب */
+function GuestCard({ onPick }: { onPick: (to: 'signup' | 'login') => void }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const rtl = isRTL();
+  const align = rtl ? 'right' : 'left';
+  return (
+    <View style={[styles.guest, { backgroundColor: theme.hero }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={[styles.avatarRing, { backgroundColor: theme.white }]}>
+          <View style={[styles.meAvatar, { backgroundColor: theme.gold }]}>
+            <Ionicons name="person" size={20} color={theme.onGold} />
+          </View>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={[styles.meName, { color: theme.heroFg, textAlign: align }]}>{t('guest.menuTitle')}</Text>
+          <Text numberOfLines={2} style={[styles.meSub, { color: theme.heroFg2, textAlign: align }]}>{t('guest.menuText')}</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Pressable
+          onPress={() => onPick('login')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.guestBtn, { backgroundColor: theme.white, opacity: pressed ? 0.85 : 1 }]}
+        >
+          <Text numberOfLines={1} style={[styles.guestBtnText, { color: theme.ink }]}>{t('guest.signIn')}</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => onPick('signup')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.guestBtn, { backgroundColor: theme.gold, opacity: pressed ? 0.85 : 1 }]}
+        >
+          <Text numberOfLines={1} style={[styles.guestBtnText, { color: theme.onGold }]}>{t('signup.submit')}</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -289,6 +331,9 @@ const styles = StyleSheet.create({
   meAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   meName: { fontSize: 16, fontWeight: '700' },
   meSub: { fontSize: 12.5, marginTop: 2 },
+  guest: { borderRadius: radius.lg, padding: 12, gap: 12 },
+  guestBtn: { flex: 1, minHeight: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  guestBtnText: { fontSize: 14, fontWeight: '700' },
   group: { gap: 6 },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6 },
   groupTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },

@@ -1,4 +1,5 @@
-// بطاقة العرض + نافذة بدء الصفقة (02 §4) — نفس منطق الموقع
+// بطاقة العرض + نافذة بدء الصفقة (02 §4) — نفس منطق الموقع.
+// الزائر بلا حساب: يرى العرض وتوثيق صاحبه وتقييمه دون اسمه، ولمس العرض يطلب إنشاء حساب.
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
@@ -7,7 +8,8 @@ import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { useMe } from '@/auth/AuthProvider';
+import { useMaybeMe } from '@/auth/AuthProvider';
+import { AuthButtons } from '@/components/Guest';
 import { Amount, AppText, Avatar, Badge, Button, ErrorBox, Notice, Num, Sheet, Stars, VerifiedMark } from '@/components/ui';
 import { useAction } from '@/hooks/useAsync';
 import { rpc } from '@/lib/api';
@@ -16,18 +18,39 @@ import { counterAmount, fmtAgo, fmtNumber, otherCurrency, parseAmount } from '@/
 import { useFadeUp } from '@/lib/motion';
 import { textDir } from '@/lib/textDir';
 import { radius, useTheme } from '@/lib/theme';
-import type { Offer, ProfileLite } from '@/lib/types';
+import type { Currency, Offer, OfferStatus, ProfileLite, UserStatus } from '@/lib/types';
 
 export type OfferWithOwner = Offer & { note: string | null; created_at: string; owner: ProfileLite | null };
 
 export const OFFER_SELECT = 'id, owner_id, have_currency, want_currency, rate, total_amount, remaining_amount, allow_partial, status, note, created_at, owner:profiles(id, username, full_name, status, rating_avg, rating_count, completed_trades)';
 
+/** صف من public_offers(): ما يراه الزائر. لا هوية لصاحب العرض ولا اسم */
+type PublicOfferRow = {
+  id: string; have_currency: Currency; want_currency: Currency; rate: number; total_amount: number; remaining_amount: number;
+  allow_partial: boolean; status: OfferStatus; note: string | null; created_at: string;
+  owner_status: UserStatus; owner_rating_avg: number; owner_rating_count: number; owner_completed_trades: number;
+};
+
+/** يحوّل صف الزائر إلى شكل العرض المعتاد (الاسم والهوية فارغان) */
+export function fromPublicOffer(r: PublicOfferRow): OfferWithOwner {
+  return {
+    id: r.id, owner_id: '', have_currency: r.have_currency, want_currency: r.want_currency, rate: Number(r.rate),
+    total_amount: Number(r.total_amount), remaining_amount: Number(r.remaining_amount), allow_partial: r.allow_partial,
+    status: r.status, locked_by_trade: null, note: r.note, created_at: r.created_at,
+    owner: {
+      id: '', username: '', full_name: '', status: r.owner_status, rating_avg: Number(r.owner_rating_avg),
+      rating_count: r.owner_rating_count, completed_trades: r.owner_completed_trades,
+    },
+  };
+}
+
 export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: OfferWithOwner; onOpen: (o: OfferWithOwner) => void; highlight?: boolean; index?: number }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const me = useMe();
+  const me = useMaybeMe();
+  const guest = !me;
   const appear = useFadeUp(Math.min(index, 8) * 45);
-  const mine = offer.owner_id === me.id;
+  const mine = !!me && offer.owner_id === me.id;
   const locked = offer.status === 'locked';
   const clickable = !mine && !locked && offer.status === 'open';
   const owner = offer.owner;
@@ -53,14 +76,20 @@ export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: Offe
           {owner && (
             <Pressable
               onPress={() => router.push({ pathname: '/u/[id]', params: { id: owner.id } })}
-              accessibilityRole="link"
+              disabled={guest}
+              accessibilityRole={guest ? undefined : 'link'}
               hitSlop={4}
               style={[styles.row, { flex: 1, justifyContent: 'flex-start', gap: 10 }]}
             >
-              <Avatar name={owner.full_name} size={36} />
+              {guest ? (
+                // الزائر لا يرى الاسم: أيقونة عضو بدل الحرف الأول
+                <View style={[styles.guestAvatar, { backgroundColor: theme.primarySoft }]}>
+                  <Ionicons name="person" size={18} color={theme.link} />
+                </View>
+              ) : <Avatar name={owner.full_name} size={36} />}
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>{owner.full_name}</AppText>
+                  <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>{guest ? t('guest.member') : owner.full_name}</AppText>
                   <VerifiedMark status={owner.status} />
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -117,7 +146,7 @@ export function OfferCard({ offer, onOpen, highlight, index = 0 }: { offer: Offe
 export function StartTradeSheet({ offer, onClose, onTaken }: { offer: OfferWithOwner | null; onClose: () => void; onTaken?: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const me = useMe();
+  const me = useMaybeMe();
   const [input, setInput] = useState('');
   const { busy, error, run, setError } = useAction();
 
@@ -131,6 +160,16 @@ export function StartTradeSheet({ offer, onClose, onTaken }: { offer: OfferWithO
   if (!offer && shownFor !== null) setShownFor(null);
 
   if (!offer) return null;
+
+  // زائر بلا حساب: إنشاء حساب أولاً (ثم التوثيق)
+  if (!me) {
+    return (
+      <Sheet open onClose={onClose} title={t('guest.tradeTitle')}>
+        <AppText color={theme.foreground2}>{t('guest.tradeText')}</AppText>
+        <AuthButtons onBefore={onClose} />
+      </Sheet>
+    );
+  }
 
   if (!canTrade(me)) {
     return (
@@ -219,5 +258,6 @@ const styles = StyleSheet.create({
   chip: { borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 6 },
   stripe: { position: 'absolute', top: 16, bottom: 16, start: 0, width: 4, borderTopEndRadius: 4, borderBottomEndRadius: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  guestAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   amountInput: { flex: 1, minHeight: 50, borderWidth: 2, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 20, fontWeight: '700', textAlign: 'left', writingDirection: 'ltr' },
 });

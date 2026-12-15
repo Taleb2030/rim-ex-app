@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useMe } from '@/auth/AuthProvider';
+import { useMaybeMe, useMe } from '@/auth/AuthProvider';
 import { AppText } from '@/components/ui';
 import { OfflineBar } from '@/components/NetworkStatus';
 import { supabase } from '@/lib/supabase';
@@ -30,8 +30,13 @@ export function Screen({ title, left, right, children, scroll = true }: { title:
 
 export { OfflineBar };
 
-/** شريط حالة التوثيق حسب profiles.status (المحظور له شاشة كاملة) */
+/** شريط حالة التوثيق حسب profiles.status (المحظور له شاشة كاملة). لا شيء للزائر بلا حساب */
 export function StatusBanner() {
+  const me = useMaybeMe();
+  return me ? <MyStatusBanner /> : null;
+}
+
+function MyStatusBanner() {
   const { t } = useTranslation();
   const theme = useTheme();
   const me = useMe();

@@ -6,10 +6,10 @@ import { Alert, Animated, Image, Linking, Pressable, StyleSheet, Switch, View } 
 import { Text } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { useAuth, useMe } from '@/auth/AuthProvider';
+import { useAuth, useMaybeMe, useMe } from '@/auth/AuthProvider';
 import { EmailForm, UsernameForm } from '@/components/AccountForms';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { FadeIn } from '@/components/FadeIn';
@@ -26,7 +26,13 @@ import { radius, useTheme, themePreview } from '@/lib/theme';
 import { isRTL } from '@/i18n';
 import { getThemePref, setThemePref, type ThemePref } from '@/lib/appearance';
 
+/** ملفي للمسجَّل فقط؛ الزائر (أو بعد الخروج) يعود إلى الرئيسية */
 export default function ProfileScreen() {
+  const me = useMaybeMe();
+  return me ? <MyProfileScreen /> : <Redirect href="/" />;
+}
+
+function MyProfileScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const me = useMe();

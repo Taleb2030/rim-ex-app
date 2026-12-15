@@ -120,10 +120,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** الزائر بلا حساب: لا شارات ولا Realtime (يحدّث القائمة بالسحب) */
+const GUEST: AppDataValue = {
+  activeTrades: 0,
+  unread: 0,
+  online: true,
+  refreshCounts: () => undefined,
+  subscribe: () => () => undefined,
+};
+
 export function useAppData(): AppDataValue {
-  const ctx = useContext(AppDataContext);
-  if (!ctx) throw new Error('useAppData outside AppDataProvider');
-  return ctx;
+  return useContext(AppDataContext) ?? GUEST;
 }
 
 /** يستدعي handler عند كل حدث في الموضوع */

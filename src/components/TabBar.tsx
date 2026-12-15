@@ -65,7 +65,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           onLongPress={() => undefined}
         />
       </View>
-      {menuOpen && <MenuPanel placement="bottom" onClose={() => setMenuOpen(false)} />}
+      {menuOpen && <MenuPanel placement="bottom" guestCard onClose={() => setMenuOpen(false)} />}
     </View>
   );
 }
