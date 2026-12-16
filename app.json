@@ -13,6 +13,9 @@
         "CFBundleLocalizations": [
           "ar",
           "en",
+          "fr",
+          "ar",
+          "en",
           "fr"
         ],
         "ITSAppUsesNonExemptEncryption": false
@@ -31,6 +34,9 @@
       "predictiveBackGestureEnabled": false,
       "package": "app.rimex",
       "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
@@ -111,6 +117,12 @@
       "ar": "./locales/ar.json",
       "en": "./locales/en.json",
       "fr": "./locales/fr.json"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/660c31d7-e482-4fee-bde0-95c5fd951aab"
     }
   }
 }
